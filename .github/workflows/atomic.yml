@@ -86,7 +86,7 @@ jobs:
 
       - name: Restore pinned Rustinel engine
         id: engine-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: tests/atomic/.engine
           key: rustinel-engine-${{ matrix.os }}-${{ steps.engine.outputs.version }}-${{ steps.engine.outputs.revision }}
@@ -127,7 +127,7 @@ jobs:
       # Save the fresh install before the harness writes config, packs, or logs.
       - name: Cache pinned Rustinel engine
         if: steps.engine-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: tests/atomic/.engine
           key: ${{ steps.engine-cache.outputs.cache-primary-key }}
