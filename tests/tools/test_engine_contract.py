@@ -362,6 +362,62 @@ class SecurityChannelTests(unittest.TestCase):
                 self.assertEqual(minimum, "1.11.0")
                 self.assertIn(field, reasons[-1])
 
+    def test_v1_12_0_channels_validate_and_set_the_floor(self):
+        for telemetry, logsource, selection in (
+            (
+                "process_access",
+                {"product": "windows", "category": "process_access"},
+                {"TargetImage|endswith": "\\lsass.exe"},
+            ),
+            (
+                "create_remote_thread",
+                {"product": "windows", "category": "create_remote_thread"},
+                {"TargetImage|endswith": "\\lsass.exe"},
+            ),
+            *(
+                ("auth_log", {"product": "linux", "service": service}, {"Outcome": "failure"})
+                for service in ("auth", "sshd", "sudo")
+            ),
+        ):
+            with self.subTest(telemetry=telemetry, logsource=logsource):
+                rule = self.event_log_rule(telemetry, {"selection": selection}, **logsource)
+                report = validate.Report()
+                validate.check_sigma_rule(rule, report)
+                self.assertEqual(report.errors, [])
+                minimum, reasons = lib.artifact_min_engine(rule)
+                self.assertEqual(minimum, "1.12.0")
+                self.assertIn(telemetry, reasons[0])
+
+    def test_v1_12_0_never_fields_stay_blocked(self):
+        _, blocked = engine_contract.load_contract()
+        for category, field in (
+            ("process_access", "GrantedAccess"),
+            ("process_access", "CallTrace"),
+            ("create_remote_thread", "StartFunction"),
+        ):
+            with self.subTest(category=category, field=field):
+                rule = self.event_log_rule(
+                    category, {"selection": {field: "x"}}, product="windows", category=category
+                )
+                report = validate.Report()
+                validate.check_engine_field_availability(rule, report, blocked)
+                self.assertEqual(len(report.errors), 1)
+                self.assertIn(f"selects on '{field}'", report.errors[0])
+
+    def test_v1_12_0_ancestry_fields_set_the_floor(self):
+        for platform in ("linux", "macos", "windows"):
+            for field in ("GrandparentImage", "GrandparentCommandLine", "AncestorImages"):
+                with self.subTest(platform=platform, field=field):
+                    rule = self.event_log_rule(
+                        "process_creation",
+                        {"selection": {field: "value"}},
+                        product=platform,
+                        category="process_creation",
+                    )
+                    minimum, reasons = lib.artifact_min_engine(rule)
+                    self.assertEqual(minimum, "1.12.0")
+                    self.assertIn(field, reasons[-1])
+
     def test_registry_sub_categories_reach_the_field_guard(self):
         blocked = {("windows", "registry_event"): {"Example": ("engine reason",)}}
         artifact = lib.Artifact(
@@ -433,7 +489,9 @@ class CorrelationTests(unittest.TestCase):
         for kind in ("temporal", "temporal_ordered"):
             for condition in (None, "rule_a and rule_b"):
                 with self.subTest(kind=kind, condition=condition):
-                    self.assertEqual(self.errors(self.correlation(type=kind, condition=condition)), [])
+                    self.assertEqual(
+                        self.errors(self.correlation(type=kind, condition=condition)), []
+                    )
         errors = self.errors(self.correlation(type="event_count", condition=None))
         self.assertTrue(any("operator" in e for e in errors))
 
@@ -447,8 +505,14 @@ class CorrelationTests(unittest.TestCase):
             ({"rules": []}, "at least one rule"),
             ({"aliases": ["Parent"]}, "aliases must map"),
             ({"aliases": {"Parent": {SHADOW: "ParentImage"}}}, "must map each referenced rule"),
-            ({"aliases": {"Parent": {SHADOW: "ParentImage", BCDEDIT: 0}}}, "must map each referenced rule"),
-            ({"aliases": {"Parent": {SHADOW: "ParentImage", "nope": "Image"}}}, "must map each referenced rule"),
+            (
+                {"aliases": {"Parent": {SHADOW: "ParentImage", BCDEDIT: 0}}},
+                "must map each referenced rule",
+            ),
+            (
+                {"aliases": {"Parent": {SHADOW: "ParentImage", "nope": "Image"}}},
+                "must map each referenced rule",
+            ),
         ):
             with self.subTest(corr=corr):
                 self.assertTrue(any(message in e for e in self.errors(self.correlation(**corr))))
@@ -469,7 +533,9 @@ class CorrelationTests(unittest.TestCase):
 
     def test_group_by_alias_checks_mapped_fields(self):
         aliases = {"Caller": {SHADOW: "ParentImage", BCDEDIT: "Image"}}
-        self.assertEqual(self.errors(self.correlation(aliases=aliases, **{"group-by": ["Caller"]})), [])
+        self.assertEqual(
+            self.errors(self.correlation(aliases=aliases, **{"group-by": ["Caller"]})), []
+        )
         aliases["Caller"][BCDEDIT] = "LogonGuid"
         errors = self.errors(self.correlation(aliases=aliases, **{"group-by": ["Caller"]}))
         self.assertTrue(any("'LogonGuid'" in e and BCDEDIT in e for e in errors), errors)

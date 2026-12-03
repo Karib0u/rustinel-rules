@@ -57,9 +57,13 @@ from atomic_manifest import load_manifest
 # selected by that category or by `service: powershell-classic` alone. These
 # three arrived in v1.9.0. Since v1.11.0, product-less `category: antivirus`
 # routes to Defender detections and `product: linux, service: auditd` uses the
-# auditd view. The file_* family is collected on all three platforms, but only
-# Windows emits file_change and only Linux/macOS populate SourceFilename on a
-# rename (see the vendored engine field contract).
+# auditd view. v1.12.0 adds the Windows-only process_access (off by default,
+# `windows.etw_process_access`) and create_remote_thread categories, and
+# "auth_log": Linux journald authentication records, selected with
+# `product: linux` and `service: auth`, `sshd` or `sudo`. The file_* family is
+# collected on all three platforms, but only Windows emits file_change and only
+# Linux/macOS populate SourceFilename on a rename (see the vendored engine field
+# contract).
 SUPPORTED_TELEMETRY = {
     "process_creation",
     "network_connection",
@@ -75,12 +79,15 @@ SUPPORTED_TELEMETRY = {
     "dns_query",
     "image_load",
     "driver_load",
+    "process_access",
+    "create_remote_thread",
     "ps_script",
     "ps_module",
     "security",
     "windefend",
     "antivirus",
     "auditd",
+    "auth_log",
     "application",
     "ps_classic_start",
     "wmi_event",

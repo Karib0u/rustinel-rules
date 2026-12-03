@@ -322,6 +322,12 @@ CHANNEL_MIN_ENGINES: dict[tuple[str, str], tuple[str, str]] = {
     ("windows", "driver_load"): ("1.11.0", "the driver_load channel arrived in v1.11.0"),
     ("windows", "antivirus"): ("1.11.0", "antivirus routing arrived in v1.11.0"),
     ("linux", "auditd"): ("1.11.0", "the auditd field view arrived in v1.11.0"),
+    ("windows", "process_access"): ("1.12.0", "the process_access channel arrived in v1.12.0"),
+    ("windows", "create_remote_thread"): (
+        "1.12.0",
+        "the create_remote_thread channel arrived in v1.12.0",
+    ),
+    ("linux", "auth_log"): ("1.12.0", "the auth_log channel arrived in v1.12.0"),
 }
 
 # `since` describes field availability. The contract's Channel rows can date
@@ -366,6 +372,8 @@ _CATEGORY_PARENTS = {
 # `service: application` the same way, and `service: powershell-classic` with
 # no category to the classic engine-start events (`ps_classic_start`).
 # `wmi` (Operational 5857-5861) shares the contract rows of `wmi_event`.
+# Since v1.12.0, `product: linux` with `service: auth`, `sshd` or `sudo` routes to
+# the journald authentication records filed under contract category `auth_log`.
 _SERVICE_CATEGORIES = {
     ("windows", "security"): "security",
     ("windows", "windefend"): "windefend",
@@ -373,6 +381,9 @@ _SERVICE_CATEGORIES = {
     ("windows", "wmi"): "wmi_event",
     ("windows", "powershell-classic"): "ps_classic_start",
     ("linux", "auditd"): "auditd",
+    ("linux", "auth"): "auth_log",
+    ("linux", "sshd"): "auth_log",
+    ("linux", "sudo"): "auth_log",
 }
 
 
