@@ -1,7 +1,7 @@
 # Shared helper for the process-access and remote-thread atomics.
 #
-# Compiles an inert fixture into a new directory under $env:TEMP, which is a
-# user-writable path, as the rules expect for loaders. The fixture can:
+# Compiles an inert fixture into a new directory under -Root, by default
+# $env:TEMP, a user-writable path, as the rules expect for loaders. The fixture can:
 #   open <pid> <mask>  request a handle with the given access mask, then close it
 #   inject <pid>       start a thread at kernel32!ExitThread in the target, which
 #                      exits at once; nothing is written to the target's memory
@@ -9,7 +9,8 @@
 # Process access events need Rustinel's `windows.etw_process_access = true`,
 # which the atomic harness sets.
 function New-AtomicAccessFixture {
-    $dir = Join-Path $env:TEMP "rustinel-atomic-$([Guid]::NewGuid().ToString('N'))"
+    param([string]$Root = $env:TEMP)
+    $dir = Join-Path $Root "rustinel-atomic-$([Guid]::NewGuid().ToString('N'))"
     New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null
     $fixture = Join-Path $dir 'fixture.exe'
     $source = @'
