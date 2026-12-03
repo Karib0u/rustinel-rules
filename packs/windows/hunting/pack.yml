@@ -7,7 +7,7 @@ description: >
 os: windows
 level: hunting
 pack_schema_version: 2
-requires_rustinel: ">=1.11.0"
+requires_rustinel: ">=1.12.0"
 default: false
 active_response_eligible: false
 expected_false_positive_level: high
@@ -31,6 +31,8 @@ attack_coverage:
   - T1047
   - T1048.003
   - T1053.005
+  - T1055
+  - T1055.002
   - T1059
   - T1059.001
   - T1059.005
@@ -132,5 +134,6 @@ rules:
           - e312d76d-d216-4f92-a5f4-ee7a6ce53788   # Possible Windows Password Spray from a Single IP Address (sigma)
           - fc961eef-9d89-4b01-a1ed-4ac6b8013d97   # Remote Management Tool Launched from a Staging Path (Windows) (sigma)
           - f012555a-00ca-4849-a002-ae3de81d8903   # PowerShell PSReadLine Console History File Deleted
+          - feadba55-0a1e-47b4-adfe-658942238d11   # Injection Rights Requested on a Sensitive Process From a User-Writable Path
         ioc:
           - ioc-lolrmm-relay-domains

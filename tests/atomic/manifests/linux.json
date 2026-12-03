@@ -409,6 +409,27 @@
       "platform": "linux",
       "engine": "sigma",
       "script": "linux/cryptominer_cmdline.sh"
+    },
+    {
+      "id": "afab4907-4036-4a90-b7c2-5a14780c8e46",
+      "name": "linux_ssh_bruteforce_burst",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/ssh_bruteforce_burst.sh"
+    },
+    {
+      "id": "2208ec48-7a5f-4ab2-aaf8-0632a4d34f10",
+      "name": "linux_ssh_password_spray",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/ssh_password_spray.sh"
+    },
+    {
+      "id": "b8584e26-8113-49fe-8edb-cf51379f2295",
+      "name": "linux_sudo_not_in_sudoers",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/sudo_not_in_sudoers.sh"
     }
   ]
 }

@@ -155,9 +155,10 @@ jobs:
           engine="$GITHUB_WORKSPACE/tests/atomic/.engine/rustinel"
           [ -f "$engine.exe" ] && engine="$engine.exe"
           if [ "${{ matrix.platform }}" = windows ]; then
-            # Check the gated rules with their documented collector enabled.
+            # Check the gated rules with their documented collectors enabled.
             export RUSTINEL_CONFIG="${engine%/*}/sigma-doctor.toml"
-            printf '%s\n' '[windows]' 'security_domain_controller_events = true' > "$RUSTINEL_CONFIG"
+            printf '%s\n' '[windows]' 'security_domain_controller_events = true' \
+              'etw_process_access = true' > "$RUSTINEL_CONFIG"
           fi
           uv run python tools/sigma_doctor.py --engine "$engine" --platform "${{ matrix.platform }}"
         shell: bash

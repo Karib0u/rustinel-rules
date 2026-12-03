@@ -6,7 +6,7 @@ description: >
 os: windows
 level: advanced
 pack_schema_version: 2
-requires_rustinel: ">=1.11.0"
+requires_rustinel: ">=1.12.0"
 default: false
 expected_false_positive_level: medium
 status: experimental
@@ -28,6 +28,8 @@ attack_coverage:
   - T1047
   - T1048.003
   - T1053.005
+  - T1055
+  - T1055.002
   - T1059
   - T1059.001
   - T1059.005
@@ -198,6 +200,12 @@ rules:
           - 27ef6465-457b-4442-a6cc-3af7b595d1df   # Server-Side Script Created in a Windows Web Root
           - ca63dcb9-6578-41fa-be10-e73f1111f2ff   # PowerShell Socket Stream With Command Execution
           - f6599547-6e3e-4c33-be91-245433216c75   # Tunneling Tool Execution
+          - d9e7303b-ff3b-44db-a0a9-2d8519103639   # LSASS Opened With Memory-Read Access
+          - 61f46240-84be-4c20-9d24-f1a7c336ae88   # LSASS Handle Requested From a User-Writable Path
+          - 0f9c7357-b122-4cef-aace-fe67afb15315   # Remote Thread Created in a Sensitive Process From a User-Writable Path
+          - 74eabc8e-63b0-42b7-94ad-f53ae140e588   # Remote Thread Created in LSASS
+          - cfe00a5a-2825-4bf1-b248-4aecfe782bc2   # AMSI Bypass Pattern in PowerShell Module Logging
+          - f6224ac2-88fe-4a81-9ad5-277cadbda38d   # PowerShell Download-and-Execute Cradle in Module Logging
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

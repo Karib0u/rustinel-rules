@@ -41,7 +41,10 @@ def _match_value(modifier: str, actual: str, expected: str) -> bool:
     return actual == expected
 
 
-def _selection(sel: dict, event: dict) -> bool:
+def _selection(sel: dict | list, event: dict) -> bool:
+    if isinstance(sel, list):
+        # A list of maps is an OR of its maps.
+        return any(_selection(item, event) for item in sel)
     for key, expected in sel.items():
         field, _, modifier = key.partition("|")
         actual = str(event.get(field, ""))

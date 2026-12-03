@@ -42,14 +42,31 @@ EVENT_SHAPE = {
     "security": ("Security", 4698),
     "windefend": ("Defender", 5007),
     "application": ("Application", 1),
+    "process_access": ("ProcessAccess", 5),
+    "create_remote_thread": ("RemoteThread", 8),
+    "auth": ("AuthLog", 0),
+    "sshd": ("AuthLog", 0),
+    "sudo": ("AuthLog", 0),
 }
 # Channels addressed by service alone: the rule selects on EventID, so each
 # negative names the record it stands for.
-EVENT_ID_FROM_FIELDS = {"Security", "Defender", "Application", "Wmi"}
+EVENT_ID_FROM_FIELDS = {"Security", "Defender", "Application", "Wmi", "AuthLog"}
 
 
 # Normalized registry value-set and image-load events carry their action code.
 OPCODE = {"Registry": 39, "DriverLoad": 10, "ImageLoad": 10}
+# Remote-thread replay records carry these as integers.
+TYPED_PROCESS_IDS = (
+    "SourceProcessId",
+    "TargetProcessId",
+    "SourceParentProcessId",
+    "TargetParentProcessId",
+    "NewThreadId",
+)
+# Linux auth log records carry the writing program family in the opcode, which
+# decides `service: sshd` and `service: sudo` routing (0 is any other writer).
+AUTH_PROGRAM_OPCODE = {"auth": 0, "sshd": 1, "sudo": 2}
+PROVIDER_OVERRIDES = {("macos", "Dns"): "bpf", ("linux", "AuthLog"): "journald"}
 DELETE_OPCODE = 38
 
 
@@ -83,12 +100,22 @@ def build_events(artifact, negatives):
     opcode = OPCODE.get(category, 1)
     if logsource(artifact).get("category") == "registry_delete":
         opcode = DELETE_OPCODE
+    if category == "AuthLog":
+        opcode = AUTH_PROGRAM_OPCODE[logsource(artifact)["service"]]
     events = []
     for index, negative in enumerate(negatives, 1):
         fields = {"ProcessId": str(index), **negative["fields"]}
         # `count` repeats an example from one process, to sit just under a
         # correlation threshold.
         count = int(fields.pop("count", 1))
+        if category == "RemoteThread":
+            # Thread-start records type their process IDs and have no ProcessId.
+            fields.pop("ProcessId")
+            fields.setdefault("SourceProcessId", str(index))
+            fields.setdefault("TargetProcessId", str(10000 + index))
+            for name in TYPED_PROCESS_IDS:
+                if name in fields:
+                    fields[name] = int(fields[name])
         record_id = event_id
         if category in EVENT_ID_FROM_FIELDS:
             fields.setdefault("EventID", str(event_id))
@@ -99,9 +126,7 @@ def build_events(artifact, negatives):
                     "event_time": timestamp,
                     "ingest_seq": len(events) + 1,
                     "platform": platform,
-                    "provider": "bpf"
-                    if (platform, category) == ("macos", "Dns")
-                    else PROVIDER[platform],
+                    "provider": PROVIDER_OVERRIDES.get((platform, category), PROVIDER[platform]),
                     "category": category,
                     "event_id": record_id,
                     "opcode": opcode,
@@ -109,6 +134,22 @@ def build_events(artifact, negatives):
                 }
             )
     return events
+
+
+def negative_index(alert, negatives):
+    """The 1-based negative an alert came from.
+
+    Most events report their ProcessId as `process.pid`. Process-access and
+    remote-thread alerts have no such field, so map the replay sequence back.
+    """
+    if "process.pid" in alert:
+        return int(alert["process.pid"])
+    sequence = int(alert["edr.event.ingest_seq"])
+    for index, negative in enumerate(negatives, 1):
+        sequence -= int(negative["fields"].get("count", 1))
+        if sequence <= 0:
+            return index
+    raise RuntimeError(f"alert sequence beyond the negatives: {alert['edr.event.ingest_seq']}")
 
 
 def correlation_bases(artifact):
@@ -190,7 +231,9 @@ def main():
             continue
         alerts = replay(engine, artifact, build_events(artifact, negatives))
         title = artifact.meta["title"]
-        fired = sorted(int(a["process.pid"]) for a in alerts if a["rule.name"] == title)
+        fired = sorted(
+            {negative_index(alert, negatives) for alert in alerts if alert["rule.name"] == title}
+        )
         for index in fired:
             failures.append(
                 f"{title}: benign example {index} alerted: {negatives[index - 1]['reason']}"
