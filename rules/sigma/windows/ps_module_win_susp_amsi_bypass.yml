@@ -1,0 +1,94 @@
+title: AMSI Bypass Pattern in PowerShell Module Logging
+id: cfe00a5a-2825-4bf1-b248-4aecfe782bc2
+status: experimental
+description: >
+  Module-logging (4103) counterpart of the AMSI bypass script block rule, for
+  hosts that log modules but not script blocks. Module logging has no script
+  text, but it records the host command line in ContextInfo (Host Application)
+  and the arguments of each cmdlet in Payload, such as an Invoke-Expression or
+  Add-Type argument. The rule matches the same pairs as the script block rule
+  there: an AMSI field or type name together with reflection, or
+  AmsiScanBuffer / AmsiOpenSession together with a memory-patching call. A
+  reflection-only bypass in a script file runs no cmdlet and produces no 4103
+  record, so keep script block logging on where possible. Covers Windows
+  PowerShell and, since Rustinel v1.12.0, PowerShell 7. Requires PowerShell
+  module logging for the modules in use.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  category: ps_module
+  product: windows
+detection:
+  field_name:
+    - ContextInfo|contains:
+        - 'amsiInitFailed'
+        - 'amsiContext'
+        - 'AmsiUtils'
+    - Payload|contains:
+        - 'amsiInitFailed'
+        - 'amsiContext'
+        - 'AmsiUtils'
+  field_tamper:
+    - ContextInfo|contains:
+        - 'SetValue('
+        - 'NonPublic,Static'
+        - 'NonPublic, Static'
+        - 'WriteInt32'
+        - 'WriteInt64'
+    - Payload|contains:
+        - 'SetValue('
+        - 'NonPublic,Static'
+        - 'NonPublic, Static'
+        - 'WriteInt32'
+        - 'WriteInt64'
+  patch_name:
+    - ContextInfo|contains:
+        - 'AmsiScanBuffer'
+        - 'AmsiOpenSession'
+    - Payload|contains:
+        - 'AmsiScanBuffer'
+        - 'AmsiOpenSession'
+  patch_tamper:
+    - ContextInfo|contains:
+        - 'VirtualProtect'
+        - 'WriteProcessMemory'
+        - 'GetProcAddress'
+        - 'Marshal]::Copy'
+        - 'Marshal.Copy'
+    - Payload|contains:
+        - 'VirtualProtect'
+        - 'WriteProcessMemory'
+        - 'GetProcAddress'
+        - 'Marshal]::Copy'
+        - 'Marshal.Copy'
+  condition: (field_name and field_tamper) or (patch_name and patch_tamper)
+falsepositives:
+  - Security tooling, red-team frameworks and AMSI test harnesses.
+level: high
+rustinel:
+  telemetry:
+    - ps_module
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: "ContextInfo"
+      guidance: "Exclude approved AMSI test harnesses by the Script Name or Host Application recorded in ContextInfo."
+  negatives:
+    - reason: "tamper primitive with no AMSI target in the host command line"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -Command $obj.GetType().GetField('x','NonPublic,Static').SetValue($null,$true)\r\nCommand Name = Get-Date"
+        Payload: 'CommandInvocation(Get-Date): "Get-Date"'
+    - reason: "AMSI name passed as plain data"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -File C:\\Scripts\\audit.ps1\r\nCommand Name = Write-Output"
+        Payload: 'ParameterBinding(Write-Output): name="InputObject"; value="AmsiScanBuffer is documented"'
+    - reason: "memory API with no AMSI target"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -File C:\\Scripts\\native.ps1\r\nCommand Name = Add-Type"
+        Payload: 'ParameterBinding(Add-Type): name="MemberDefinition"; value="public static extern bool VirtualProtect(IntPtr a,UIntPtr b,uint c,out uint d);"'

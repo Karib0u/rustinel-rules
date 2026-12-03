@@ -1,0 +1,79 @@
+title: PowerShell Download-and-Execute Cradle in Module Logging
+id: f6224ac2-88fe-4a81-9ad5-277cadbda38d
+status: experimental
+description: >
+  Module-logging (4103) counterpart of the download cradle script block rule,
+  for hosts that log modules but not script blocks. Module logging records the
+  host command line in ContextInfo (Host Application) and the arguments of each
+  cmdlet in Payload. The rule looks there for remote content fetched with
+  Net.WebClient, Invoke-WebRequest, Invoke-RestMethod or BITS and executed
+  through Invoke-Expression or Start-Process, as in
+  `powershell -c "iwr https://... | iex"`. A cradle inside a script file is
+  only visible to script block logging. Covers Windows PowerShell and, since
+  Rustinel v1.12.0, PowerShell 7. Requires PowerShell module logging for the
+  modules in use.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1105/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  category: ps_module
+  product: windows
+detection:
+  selection_remote:
+    - ContextInfo|contains:
+        - 'http://'
+        - 'https://'
+        - 'ftp://'
+    - Payload|contains:
+        - 'http://'
+        - 'https://'
+        - 'ftp://'
+  # Download expression piped straight into iex, on one line.
+  selection_pipe:
+    - ContextInfo|re: '(?i)(Net\.WebClient|DownloadString|DownloadData|Invoke-WebRequest|Invoke-RestMethod|\biwr\b|\birm\b)[^\r\n]*\|\s*(iex|invoke-expression)\b'
+    - Payload|re: '(?i)(Net\.WebClient|DownloadString|DownloadData|Invoke-WebRequest|Invoke-RestMethod|\biwr\b|\birm\b)[^\r\n]*\|\s*(iex|invoke-expression)\b'
+  # iex / Invoke-Expression called on a parenthesised download expression.
+  selection_wrap:
+    - ContextInfo|re: '(?i)\b(iex|invoke-expression)\s*\(+\s*(\(?\s*New-Object|\[?System\.Net|Invoke-WebRequest|Invoke-RestMethod|\biwr\b|\birm\b|\$[a-z_]\w*\.Download(String|Data))'
+    - Payload|re: '(?i)\b(iex|invoke-expression)\s*\(+\s*(\(?\s*New-Object|\[?System\.Net|Invoke-WebRequest|Invoke-RestMethod|\biwr\b|\birm\b|\$[a-z_]\w*\.Download(String|Data))'
+  # File download followed by execution of what was fetched, on one line.
+  selection_fetch_run:
+    - ContextInfo|re: '(?i)(DownloadFile|Start-BitsTransfer)\b[^\r\n]{0,400}\b(Start-Process|Invoke-Item|iex|Invoke-Expression)\b'
+    - Payload|re: '(?i)(DownloadFile|Start-BitsTransfer)\b[^\r\n]{0,400}\b(Start-Process|Invoke-Item|iex|Invoke-Expression)\b'
+  condition: selection_remote and (selection_pipe or selection_wrap or selection_fetch_run)
+falsepositives:
+  - Legitimate package and install one-liners and automation that fetch and run scripts.
+level: high
+rustinel:
+  telemetry:
+    - ps_module
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: "ContextInfo"
+      guidance: "Allowlist the vendor install hosts your automation uses by URL prefix in the Host Application line."
+  negatives:
+    - reason: "download to disk with no execution"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -Command Invoke-WebRequest https://example.test/a.zip -OutFile C:\\Temp\\a.zip\r\nCommand Name = Invoke-WebRequest"
+        Payload: 'ParameterBinding(Invoke-WebRequest): name="Uri"; value="https://example.test/a.zip"'
+    - reason: "local content piped to Invoke-Expression"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -Command Get-Content .\\setup.ps1 | Invoke-Expression\r\nCommand Name = Invoke-Expression"
+        Payload: 'CommandInvocation(Invoke-Expression): "Invoke-Expression"'
+    - reason: "a REST call that parses JSON"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -Command Invoke-RestMethod https://example.test/api/v1/status | ConvertTo-Json\r\nCommand Name = ConvertTo-Json"
+        Payload: 'ParameterBinding(Invoke-RestMethod): name="Uri"; value="https://example.test/api/v1/status"'
+    - reason: "download and run on separate lines of an argument"
+      fields:
+        ContextInfo: "Host Application = powershell.exe -File C:\\Scripts\\update.ps1\r\nCommand Name = Start-Process"
+        Payload: "ParameterBinding(Invoke-WebRequest): name=\"OutFile\"; value=\"https://example.test/setup.exe\"\r\nCommandInvocation(Start-Process): \"Start-Process\""
