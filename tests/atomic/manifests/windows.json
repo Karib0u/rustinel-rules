@@ -839,6 +839,74 @@
       "platform": "windows",
       "engine": "sigma",
       "script": "windows/remote_thread_sensitive_target.ps1"
+    },
+    {
+      "id": "cfe00a5a-2825-4bf1-b248-4aecfe782bc2",
+      "name": "windows_ps_module_amsi_bypass",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/ps_module_amsi_bypass.ps1"
+    },
+    {
+      "id": "f6224ac2-88fe-4a81-9ad5-277cadbda38d",
+      "name": "windows_ps_module_download_cradle",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/ps_module_download_cradle.ps1"
+    },
+    {
+      "id": "f6224ac2-88fe-4a81-9ad5-277cadbda38d",
+      "name": "windows_pwsh_module_download_cradle",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_module_download_cradle.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "PowerShell Download-and-Execute Cradle in Module Logging"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
+    },
+    {
+      "id": "31ddbaff-1a32-4eb6-b7ce-647b59aeb901",
+      "name": "windows_pwsh_amsi_bypass_scriptblock",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_amsi_bypass_scriptblock.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "AMSI Bypass Pattern in PowerShell ScriptBlock"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
+    },
+    {
+      "id": "c3d4e5f6-9012-4234-9c5d-6e7f8a901a12",
+      "name": "windows_pwsh_download_cradle_scriptblock",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_download_cradle_scriptblock.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "PowerShell Download-and-Execute Cradle"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
     }
   ]
 }
