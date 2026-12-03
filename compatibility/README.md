@@ -2,7 +2,7 @@
 
 `field-availability.json` is an unmodified copy of the engine's generated contract.
 `engine.json` records its released engine version, exact commit and SHA-256 digest.
-Validation and atomic CI read this shared pin, currently v1.11.0. The initial
+Validation and atomic CI read this shared pin, currently v1.12.0. The initial
 baseline was v1.6.0, proposed in [#37](https://github.com/Karib0u/rustinel-rules/issues/37).
 `engine.json` is the engine CI tests against; each pack's `requires_rustinel` is the
 true minimum compatible version of its content. The two are independent: moving the
@@ -15,10 +15,10 @@ uv run python tools/refresh_engine_contract.py
 ```
 
 To deliberately move certification to another released engine, refresh both files
-together (replace `1.11.0` with the intended version):
+together (replace `1.12.0` with the intended version):
 
 ```bash
-uv run python tools/refresh_engine_contract.py --version 1.11.0
+uv run python tools/refresh_engine_contract.py --version 1.12.0
 ```
 
 The command resolves the release tag to a commit, downloads from that commit and
@@ -45,6 +45,17 @@ records. The product-less `antivirus` category shares the Defender contract rows
 for events 1116 and 1117. The contract includes Security IDs collected only when
 the corresponding Windows subscription is enabled. See the engine's
 [Windows Security event list](https://github.com/Karib0u/rustinel/blob/v1.11.0/docs/windows-security-events.md).
+
+The v1.12.0 contract adds Windows `process_access` (Kernel-Audit-API-Calls
+`OpenProcess` attempts, off by default behind `windows.etw_process_access`;
+`DesiredAccess` is populated, `GrantedAccess` and `CallTrace` are not) and
+`create_remote_thread` (cross-process thread starts). It also adds Linux journald
+authentication records under contract category `auth_log`, selected in Sigma
+with `product: linux` and `service: auth`, `sshd` or `sudo`, and
+`GrandparentImage`, `GrandparentCommandLine` and `AncestorImages` on process
+creation for all three platforms. A rule on one of these channels or fields
+needs v1.12.0. See the
+[v1.12.0 field contract](https://github.com/Karib0u/rustinel/blob/v1.12.0/compatibility/field-availability.json).
 
 ## Engine version floors
 
