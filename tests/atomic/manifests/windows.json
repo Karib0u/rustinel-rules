@@ -811,6 +811,34 @@
       "platform": "windows",
       "engine": "sigma",
       "script": "windows/tunneling_tools.ps1"
+    },
+    {
+      "id": "d9e7303b-ff3b-44db-a0a9-2d8519103639",
+      "name": "windows_lsass_memory_read_access",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/lsass_memory_read_access.ps1"
+    },
+    {
+      "id": "61f46240-84be-4c20-9d24-f1a7c336ae88",
+      "name": "windows_lsass_access_user_writable_source",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/lsass_memory_read_access.ps1"
+    },
+    {
+      "id": "0f9c7357-b122-4cef-aace-fe67afb15315",
+      "name": "windows_remote_thread_sensitive_target",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/remote_thread_sensitive_target.ps1"
+    },
+    {
+      "id": "feadba55-0a1e-47b4-adfe-658942238d11",
+      "name": "windows_injection_rights_sensitive_target",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/remote_thread_sensitive_target.ps1"
     }
   ]
 }

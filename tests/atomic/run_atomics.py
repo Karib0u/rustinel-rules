@@ -373,6 +373,9 @@ enabled = false
 [dedup]
 enabled = false
 """
+    if os_name == "windows":
+        # Process-access atomics need Kernel-Audit-API-Calls, which is off by default.
+        config += "\n[windows]\netw_process_access = true\n"
     (engine_dir / "config.toml").write_text(config, encoding="utf-8")
     logs = engine_dir / "logs"
     logs.mkdir(exist_ok=True)

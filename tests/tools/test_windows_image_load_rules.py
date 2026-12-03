@@ -42,8 +42,10 @@ class WindowsImageLoadRulesTests(unittest.TestCase):
         essential = lib.resolve_pack_rules(packs["windows-essential"], packs)
         advanced = packs["windows-advanced"]
         hunting = packs["windows-hunting"]
-        self.assertEqual(advanced["requires_rustinel"], ">=1.11.0")
-        self.assertEqual(hunting["requires_rustinel"], ">=1.11.0")
+        # The v1.11.0 load rules need at least v1.11.0; later content may raise it.
+        for pack in (advanced, hunting):
+            floor = pack["requires_rustinel"].removeprefix(">=")
+            self.assertGreaterEqual(lib.parse_version(floor), lib.parse_version("1.11.0"))
         self.assertFalse(hunting["active_response_eligible"])
 
         for name in CASES:
