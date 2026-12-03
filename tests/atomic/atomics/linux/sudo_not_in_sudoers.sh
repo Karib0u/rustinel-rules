@@ -14,5 +14,10 @@ id "$USER_NAME" >/dev/null 2>&1 || useradd --no-create-home --shell /usr/sbin/no
 printf '%s:%s\n' "$USER_NAME" "$PASSWORD" | chpasswd
 printf '%s\n' "$PASSWORD" | runuser -u "$USER_NAME" -- sudo -S -k -p '' true >/dev/null 2>&1 || true
 sleep 2
+# DIAG (temporary)
+journalctl -q --no-pager -n 4 _COMM=sudo -o json 2>/dev/null | python3 -c 'import json,sys
+for l in sys.stdin:
+ d=json.loads(l); print(d.get("MESSAGE"), d.get("_UID"), d.get("_CAP_EFFECTIVE"), d.get("SYSLOG_FACILITY"))'
+sudo --version | head -1
 userdel "$USER_NAME" >/dev/null 2>&1 || true
 exit 0
