@@ -243,6 +243,16 @@ class FixtureOverlayTests(unittest.TestCase):
                 run_atomics.setup_engine(tmp / "engine", tmp / "dist", {"id": "p"}, None, "linux")
             config = (tmp / "engine" / "config.toml").read_text()
             self.assertIn("yara_memory_enabled = true", config)
+            self.assertNotIn("[windows]", config)
+
+    def test_windows_config_enables_process_access(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "dist" / "p").mkdir(parents=True)
+            with patch.object(run_atomics, "IS_WINDOWS", False):
+                run_atomics.setup_engine(tmp / "engine", tmp / "dist", {"id": "p"}, None, "windows")
+            config = (tmp / "engine" / "config.toml").read_text()
+            self.assertIn("[windows]\netw_process_access = true", config)
 
 
 class ManifestPolicyTests(unittest.TestCase):

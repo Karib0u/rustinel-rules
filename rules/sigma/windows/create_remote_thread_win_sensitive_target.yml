@@ -1,0 +1,79 @@
+title: Remote Thread Created in a Sensitive Process From a User-Writable Path
+id: 0f9c7357-b122-4cef-aace-fe67afb15315
+status: experimental
+description: >
+  Detects a program in a user-writable location starting a thread inside
+  Explorer, Winlogon or a web browser. CreateRemoteThread and its variants are
+  how loaders run injected code in a trusted process. A process that starts
+  the first thread of a child it just created is excluded, because Windows
+  reports that as a cross-process thread start too. Uses Rustinel's
+  create_remote_thread telemetry (Kernel-Process thread starts, v1.12.0).
+references:
+  - https://attack.mitre.org/techniques/T1055/
+  - https://attack.mitre.org/techniques/T1055/002/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#windows-cross-process-thread-starts
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.defense-evasion
+  - attack.privilege-escalation
+  - attack.t1055
+  - attack.t1055.002
+logsource:
+  category: create_remote_thread
+  product: windows
+detection:
+  selection_target:
+    TargetImage|endswith:
+      - '\explorer.exe'
+      - '\winlogon.exe'
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+  selection_source:
+    SourceImage|contains:
+      - '\Users\'
+      - '\ProgramData\'
+      - '\Windows\Temp\'
+      - '\PerfLogs\'
+  # The creator of a new process starts its initial thread.
+  filter_initial_thread:
+    TargetParentProcessId|fieldref: SourceProcessId
+  filter_defender:
+    SourceImage|startswith: 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+  condition: selection_target and selection_source and not 1 of filter_*
+falsepositives:
+  - Per-user accessibility, input-method or shell-extension tools that inject
+    into Explorer or browsers.
+level: high
+rustinel:
+  roles: [workstation, server]
+  telemetry: [create_remote_thread]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: selection_source
+      guidance: >
+        Allowlist the exact path of per-user assistive or shell tools that
+        start threads in these processes, after confirming the StartModule.
+  negatives:
+    - reason: A per-user browser starting the first thread of its child process
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Google\Chrome\Application\chrome.exe'
+        SourceProcessId: '4100'
+        TargetImage: 'C:\Users\alice\AppData\Local\Google\Chrome\Application\chrome.exe'
+        TargetParentProcessId: '4100'
+    - reason: An installed program starting a thread in Explorer
+      fields:
+        SourceImage: 'C:\Program Files\Contoso\shellhelper.exe'
+        SourceProcessId: '4200'
+        TargetImage: 'C:\Windows\explorer.exe'
+        TargetParentProcessId: '900'
+    - reason: A user-writable program starting a thread in its own helper
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Programs\Contoso\contoso.exe'
+        SourceProcessId: '4300'
+        TargetImage: 'C:\Users\alice\AppData\Local\Programs\Contoso\helper.exe'
+        TargetParentProcessId: '4300'
