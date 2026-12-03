@@ -824,7 +824,7 @@
       "name": "windows_lsass_access_user_writable_source",
       "platform": "windows",
       "engine": "sigma",
-      "script": "windows/lsass_memory_read_access.ps1"
+      "script": "windows/lsass_access_user_writable.ps1"
     },
     {
       "id": "0f9c7357-b122-4cef-aace-fe67afb15315",
