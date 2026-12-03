@@ -1,0 +1,50 @@
+title: Sudo Refused for a User Not in Sudoers
+id: b8584e26-8113-49fe-8edb-cf51379f2295
+status: experimental
+description: >
+  Detects classic sudo refusing a command because the invoking user is not in
+  the sudoers policy, from Rustinel's Linux authentication log (EventID 8,
+  v1.12.0). A compromised low-privilege or service account probing for root
+  access hits this first. sudo-rs, the default sudo on Ubuntu 26.04, writes no
+  refusal line, so the rule only covers classic sudo.
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection:
+    EventID: 8
+    Reason|contains: 'NOT in sudoers'
+  condition: selection
+falsepositives:
+  - A new user or administrator not yet added to sudoers.
+level: medium
+rustinel:
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: selection
+      guidance: >
+        Filter on SubjectUserName for accounts that are expected to try sudo
+        before being granted it, such as onboarding users.
+  negatives:
+    - reason: Three wrong passwords by a user who is in sudoers
+      fields:
+        EventID: '8'
+        Reason: '3 incorrect password attempts'
+        SubjectUserName: alice
+    - reason: A command sudo ran
+      fields:
+        EventID: '7'
+        SubjectUserName: alice
+        COMMAND: '/usr/bin/apt update'

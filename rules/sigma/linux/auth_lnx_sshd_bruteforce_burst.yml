@@ -1,0 +1,60 @@
+title: SSH Brute Force From a Single Address
+id: afab4907-4036-4a90-b7c2-5a14780c8e46
+status: experimental
+description: >
+  Detects at least ten failed SSH logins from one remote address in five
+  minutes, counted from sshd's own failure lines in Rustinel's Linux
+  authentication log (v1.12.0). Covers password guessing against one account
+  and scanning for valid user names. OpenSSH 9.8 and later penalise an address
+  after repeated failures and then drop its connections before authentication,
+  so a slow attack against a recent sshd may log fewer failures than it makes.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md#counting-failed-logins
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - 0c973c28-8823-4c37-b052-59517197349a
+  group-by:
+    - SourceIp
+  timespan: 5m
+  condition:
+    gte: 10
+falsepositives:
+  - Internet-facing SSH servers, which see constant opportunistic scanning;
+    raise the threshold or scope by host role there.
+  - A client looping with a stale credential.
+level: medium
+rustinel:
+  telemetry:
+    - auth_log
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: condition
+      guidance: >
+        Internet-facing servers see background brute force all day. Raise the
+        count there, or keep this rule for internal hosts where any burst is
+        unexpected.
+    - surface: filter_loopback
+      guidance: Exclude known scanners on the base rule, not here.
+  negatives:
+    - reason: Nine failures from one address, one below the threshold
+      fields:
+        EventID: '2'
+        Outcome: failure
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+        count: 9
+    - reason: Many successful logins from one address
+      fields:
+        EventID: '1'
+        Outcome: success
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+        count: 20
