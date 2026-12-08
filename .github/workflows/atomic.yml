@@ -229,6 +229,9 @@ jobs:
 
       - name: Upload report + engine logs
         if: always()
+        # Diagnostics only: an artifact-service outage must not fail a shard
+        # whose detections all fired (see run 48138765063).
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: atomic-report-${{ matrix.platform }}-${{ strategy.job-index }}
