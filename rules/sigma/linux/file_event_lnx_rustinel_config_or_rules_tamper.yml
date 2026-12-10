@@ -1,0 +1,68 @@
+title: Rustinel Configuration, Rules or Service File Modified by Unexpected Process (Linux)
+id: ab0bf2b9-a0a2-4bd7-ab5f-33e930ad3b58
+status: experimental
+description: >
+  Detects writes to Rustinel's managed Linux configuration
+  (`/etc/rustinel/config.toml`), managed rules tree (`/var/lib/rustinel/rules/`),
+  or systemd unit (`/etc/systemd/system/rustinel.service`) by a process other
+  than the installed Rustinel binary (`/opt/rustinel/rustinel`) or system
+  package managers. Attackers can modify config or remove rules to blind
+  detection on compromised hosts.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/operations.md
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_target:
+    TargetFilename|startswith:
+      - '/etc/rustinel/config.toml'
+      - '/var/lib/rustinel/rules/'
+      - '/etc/systemd/system/rustinel.service'
+  # Full trusted paths only: a dropped /tmp/rustinel or /tmp/dpkg must alert.
+  filter_trusted_writers:
+    Image:
+      - '/opt/rustinel/rustinel'
+      - '/usr/bin/dpkg'
+      - '/bin/dpkg'
+      - '/usr/bin/rpm'
+      - '/bin/rpm'
+      - '/usr/bin/apt'
+      - '/usr/bin/apt-get'
+      - '/usr/bin/dnf'
+      - '/usr/bin/yum'
+  condition: selection_target and not filter_trusted_writers
+falsepositives:
+  - Configuration management tools (Ansible, Puppet, Salt) deploying updated
+    Rustinel configs; allowlist their full executable path if used.
+level: high
+rustinel:
+  roles: [server, workstation]
+  telemetry: [file_event]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: filter_trusted_writers
+      guidance: >
+        Add the exact full path of approved configuration management tools that
+        manage `/etc/rustinel/config.toml` or custom rules. Never filter by
+        basename.
+  negatives:
+    - reason: Installed Rustinel binary updating its rules pack
+      fields:
+        Image: '/opt/rustinel/rustinel'
+        TargetFilename: '/var/lib/rustinel/rules/sigma/linux/rule.yml'
+    - reason: System package manager updating the systemd unit
+      fields:
+        Image: '/usr/bin/dpkg'
+        TargetFilename: '/etc/systemd/system/rustinel.service'
+    - reason: Writing an unrelated configuration file under /etc
+      fields:
+        Image: '/usr/bin/python3'
+        TargetFilename: '/etc/nginx/nginx.conf'

@@ -1,0 +1,97 @@
+title: Root Shell Spawned Through a Sudo-Allowed GTFOBins Binary
+id: 15cb5c1c-6efa-4efd-824d-55d00e267e99
+status: experimental
+description: >
+  Detects a shell running with effective UID 0 whose parent is a utility
+  commonly abused for sudo shell escapes (GTFOBins: find, vim, nvim, less,
+  more, awk, tar, python, perl, ruby, env, man, ftp, nmap) and whose
+  grandparent is sudo. Uses Rustinel's v1.12.0 GrandparentImage field to match
+  the sudo -> utility -> shell escalation chain in a single event.
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+  - https://gtfobins.github.io/#+sudo
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#process-ancestry
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1548.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_shell:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/ash'
+      - '/ksh'
+    EffectiveUserId: '0'
+  selection_gtfo_parent:
+    ParentImage|endswith:
+      - '/find'
+      - '/vim'
+      - '/vim.basic'
+      - '/vim.tiny'
+      - '/nvim'
+      - '/less'
+      - '/more'
+      - '/awk'
+      - '/gawk'
+      - '/mawk'
+      - '/tar'
+      - '/python'
+      - '/python3'
+      - '/perl'
+      - '/ruby'
+      - '/env'
+      - '/man'
+      - '/ftp'
+      - '/nmap'
+  selection_sudo_grandparent:
+    GrandparentImage|endswith:
+      - '/sudo'
+      - '/sudo.ws'
+      - '/sudo-rs'
+  condition: selection_shell and selection_gtfo_parent and selection_sudo_grandparent
+falsepositives:
+  - Administrators intentionally invoking a subshell from `sudo vim` or running
+    an orchestration script under `sudo python3` that shells out; filter by
+    ParentCommandLine or User where expected.
+level: high
+rustinel:
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: ParentCommandLine
+      guidance: >
+        Allowlist specific trusted administrative scripts run under `sudo
+        python3` or `sudo env` that legitimately invoke `/bin/sh`.
+    - surface: selection_gtfo_parent
+      guidance: >
+        Remove a utility from the parent list only if administrators routinely
+        run it under sudo with subshells on that host role.
+  negatives:
+    - reason: Interactive root shell started directly with sudo
+      fields:
+        Image: '/usr/bin/bash'
+        EffectiveUserId: '0'
+        ParentImage: '/usr/bin/sudo'
+        GrandparentImage: '/usr/bin/bash'
+    - reason: Unprivileged find running a shell without sudo
+      fields:
+        Image: '/usr/bin/sh'
+        EffectiveUserId: '1000'
+        ParentImage: '/usr/bin/find'
+        GrandparentImage: '/usr/bin/bash'
+    - reason: Root cron job running python3 that invokes sh
+      fields:
+        Image: '/usr/bin/sh'
+        EffectiveUserId: '0'
+        ParentImage: '/usr/bin/python3'
+        GrandparentImage: '/usr/sbin/cron'

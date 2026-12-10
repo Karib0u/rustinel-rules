@@ -1,0 +1,93 @@
+title: Script Host or LOLBin With a Browser or Mail-Client Ancestor
+id: f1dff495-c9be-4547-b3d1-a08d6280a168
+status: experimental
+description: >
+  Detects a script host or living-off-the-land binary (PowerShell, cmd, mshta,
+  wscript, cscript, rundll32, certutil or bitsadmin) whose process ancestry
+  includes a web browser or mail client. Uses Rustinel's v1.12.0
+  AncestorImages field to catch both direct spawns and multi-hop initial-access
+  chains where a downloaded helper or lure launches the interpreter.
+references:
+  - https://attack.mitre.org/techniques/T1189/
+  - https://attack.mitre.org/techniques/T1204/002/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#process-ancestry
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.t1189
+  - attack.t1204.002
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_child:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\mshta.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\rundll32.exe'
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+      - '\outlook.exe'
+      - '\olk.exe'
+      - '\thunderbird.exe'
+  filter_rundll_print:
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains:
+      - 'printui'
+      - 'shell32.dll,OpenAs_RunDLL'
+  condition: selection_child and selection_ancestor and not filter_rundll_print
+falsepositives:
+  - Browser native-messaging extensions or corporate mail add-ins that launch a
+    shell helper; allowlist the specific intermediate ParentImage path.
+level: high
+rustinel:
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Allowlist the full installed path of an approved browser extension host
+        or enterprise mail add-in that legitimately spawns a script host.
+    - surface: CommandLine
+      guidance: >
+        Add narrow command-line exclusions for benign print or file-handler
+        invocations of rundll32.exe.
+  negatives:
+    - reason: PowerShell launched interactively from Windows Terminal
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -NoLogo'
+        ParentImage: 'C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\wt.exe'
+        AncestorImages:
+          - 'C:\Program Files\WindowsApps\Microsoft.WindowsTerminal\wt.exe'
+          - 'C:\Windows\explorer.exe'
+    - reason: Chrome spawning its own renderer subprocess
+      fields:
+        Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        CommandLine: 'chrome.exe --type=renderer'
+        ParentImage: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        AncestorImages:
+          - 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+          - 'C:\Windows\explorer.exe'
+    - reason: Browser invoking rundll32 print dialog
+      fields:
+        Image: 'C:\Windows\System32\rundll32.exe'
+        CommandLine: 'rundll32.exe printui.dll,PrintUIEntry /p'
+        ParentImage: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        AncestorImages:
+          - 'C:\Program Files\Google\Chrome\Application\chrome.exe'

@@ -1,0 +1,75 @@
+title: Explicit-Credential Logon From a Script Host or LOLBin
+id: 3eb89fee-c212-440e-b934-f1d80bc3b0b7
+status: experimental
+description: >
+  Detects Windows Security event 4648 (logon using explicit credentials)
+  initiated by a command interpreter, script host or living-off-the-land binary
+  (PowerShell, cmd, wscript, cscript, mshta or rundll32). Attackers use
+  explicit credentials from scripts for lateral movement and privilege
+  escalation with harvested credentials. Enable Logon success auditing on the
+  source host. Rustinel collects 4648 through its default Windows Security
+  channel subscription.
+references:
+  - https://attack.mitre.org/techniques/T1550/
+  - https://attack.mitre.org/techniques/T1078/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4648
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#audit-policy
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.lateral-movement
+  - attack.defense-evasion
+  - attack.t1550
+  - attack.t1078
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4648
+    ProcessName|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+      - '\rundll32.exe'
+  filter_machine:
+    TargetUserName|endswith: '$'
+  condition: selection and not filter_machine
+falsepositives:
+  - Administrative PowerShell or automation scripts authenticating to remote
+    systems with stored or prompted credentials.
+level: medium
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Offline replay and unit fixtures exercise script-host process names and
+    machine-account exclusions without authenticating with alternate
+    credentials on a hosted Windows runner.
+  tuning:
+    - surface: SubjectUserName
+      guidance: >
+        Exclude named automation or orchestration accounts that legitimately
+        run PowerShell with explicit credentials from known management hosts.
+    - surface: TargetServerName
+      guidance: >
+        Filter routine authentication targets such as internal package feeds or
+        deployment servers.
+  negatives:
+    - reason: Explicit credentials used by Windows Logon UI
+      fields:
+        EventID: '4648'
+        ProcessName: 'C:\Windows\System32\winlogon.exe'
+        TargetUserName: 'alice'
+        TargetServerName: 'dc01.corp.example'
+    - reason: PowerShell authenticating as a machine account
+      fields:
+        EventID: '4648'
+        ProcessName: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetUserName: 'WORKSTATION01$'
+        TargetServerName: 'dc01.corp.example'

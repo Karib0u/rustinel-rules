@@ -54,8 +54,10 @@ attack_coverage:
   - T1137.001
   - T1137.006
   - T1140
+  - T1189
   - T1190
   - T1197
+  - T1204.002
   - T1204.004
   - T1218
   - T1218.004
@@ -82,6 +84,7 @@ attack_coverage:
   - T1547.005
   - T1547.006
   - T1548.002
+  - T1550.002
   - T1556
   - T1556.002
   - T1558.003
@@ -206,6 +209,12 @@ rules:
           - 74eabc8e-63b0-42b7-94ad-f53ae140e588   # Remote Thread Created in LSASS
           - cfe00a5a-2825-4bf1-b248-4aecfe782bc2   # AMSI Bypass Pattern in PowerShell Module Logging
           - f6224ac2-88fe-4a81-9ad5-277cadbda38d   # PowerShell Download-and-Execute Cradle in Module Logging
+          - 924c8310-6726-42cb-b271-b2caa3d9c807   # Possible Pass-the-Hash or Overpass-the-Hash Logon
+          - f1dff495-c9be-4547-b3d1-a08d6280a168   # Script Host or LOLBin With a Browser or Mail-Client Ancestor
+          - 81056882-e532-4524-aa1b-8873b002ba21   # Indirect Shell Spawn From an Office Application or Server Ancestor
+          - decfef75-6c4c-4745-931a-7ea63d930e39   # PowerShell Script Block or Module Logging Disabled via Registry
+          - 1d799c4a-5bc0-45b2-b3cf-52c9b9d0e5eb   # Rustinel Agent Service Stop, Disable or Termination Attempt (Windows)
+          - 1f3c2a7f-3aa6-4f52-966c-b2dd9d148884   # Rustinel Configuration or Rules Directory Modified by Unexpected Process (Windows)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

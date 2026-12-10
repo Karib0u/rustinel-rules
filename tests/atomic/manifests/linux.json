@@ -430,6 +430,27 @@
       "platform": "linux",
       "engine": "sigma",
       "script": "linux/sudo_not_in_sudoers.sh"
+    },
+    {
+      "id": "15cb5c1c-6efa-4efd-824d-55d00e267e99",
+      "name": "linux_sudo_gtfobins_shell_escape",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/sudo_gtfobins_shell_escape.sh"
+    },
+    {
+      "id": "67939867-7f50-4c9c-a51f-143ffdcc3c69",
+      "name": "linux_ebpf_or_rustinel_tamper",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/ebpf_or_rustinel_tamper.sh"
+    },
+    {
+      "id": "ab0bf2b9-a0a2-4bd7-ab5f-33e930ad3b58",
+      "name": "linux_rustinel_config_rules_tamper",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/rustinel_config_rules_tamper.sh"
     }
   ]
 }

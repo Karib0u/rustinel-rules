@@ -1,0 +1,93 @@
+title: Possible Pass-the-Hash or Overpass-the-Hash Logon
+id: 924c8310-6726-42cb-b271-b2caa3d9c807
+status: experimental
+description: >
+  Detects Windows Security event 4624 logon shapes associated with
+  Overpass-the-Hash (LogonType 9 NewCredentials with LogonProcessName seclogo
+  and AuthenticationPackageName Negotiate, as used by sekurlsa::pth and
+  runas /netonly) or NTLMv1 network logons (LogonType 3 via NtLmSsp with
+  LmPackageName NTLM V1) for non-anonymous, non-machine accounts. Enable
+  Logon success auditing on Windows endpoints and servers. Rustinel collects
+  4624 through its default Windows Security channel subscription.
+references:
+  - https://attack.mitre.org/techniques/T1550/002/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#audit-policy
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.lateral-movement
+  - attack.defense-evasion
+  - attack.t1550.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_overpass:
+    EventID: 4624
+    LogonType: 9
+    LogonProcessName: 'seclogo'
+    AuthenticationPackageName: 'Negotiate'
+  selection_ntlmv1:
+    EventID: 4624
+    LogonType: 3
+    LogonProcessName: 'NtLmSsp'
+    LmPackageName: 'NTLM V1'
+  filter_anonymous:
+    TargetUserName: 'ANONYMOUS LOGON'
+  filter_machine:
+    TargetUserName|endswith: '$'
+  condition: selection_overpass or (selection_ntlmv1 and not (filter_anonymous or filter_machine))
+falsepositives:
+  - Administrators legitimately using `runas /netonly` to manage remote domains.
+  - Legacy appliances or NAS devices still negotiating NTLMv1 on the network.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Offline replay and unit fixtures cover both Overpass-the-Hash (Type 9
+    seclogo) and NTLMv1 network logon branches without authenticating with
+    alternate credentials or enabling NTLMv1 on a hosted Windows runner.
+  tuning:
+    - surface: SubjectUserName
+      guidance: >
+        Exclude named administrator accounts on designated jump hosts that
+        routinely use `runas /netonly`.
+    - surface: IpAddress
+      guidance: >
+        Exclude legacy appliance addresses still restricted to NTLMv1 while
+        remediating them.
+  negatives:
+    - reason: Standard Kerberos network logon
+      fields:
+        EventID: '4624'
+        LogonType: '3'
+        LogonProcessName: 'Kerberos'
+        AuthenticationPackageName: 'Kerberos'
+        LmPackageName: '-'
+        TargetUserName: 'alice'
+    - reason: Standard NTLMv2 network logon
+      fields:
+        EventID: '4624'
+        LogonType: '3'
+        LogonProcessName: 'NtLmSsp'
+        AuthenticationPackageName: 'NTLM'
+        LmPackageName: 'NTLM V2'
+        TargetUserName: 'alice'
+    - reason: Anonymous NTLMv1 null session probe
+      fields:
+        EventID: '4624'
+        LogonType: '3'
+        LogonProcessName: 'NtLmSsp'
+        LmPackageName: 'NTLM V1'
+        TargetUserName: 'ANONYMOUS LOGON'
+    - reason: Interactive local logon
+      fields:
+        EventID: '4624'
+        LogonType: '2'
+        LogonProcessName: 'User32'
+        AuthenticationPackageName: 'Negotiate'
+        TargetUserName: 'alice'

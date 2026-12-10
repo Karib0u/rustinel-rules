@@ -1,0 +1,75 @@
+title: Remote Desktop Logon From a Remote IP Address
+id: c2bc2f9a-e944-464f-bbab-5fa6af1c183a
+status: experimental
+description: >
+  Detects Windows Security event 4624 with LogonType 10 (RemoteInteractive /
+  RDP) from a non-loopback source IP address. Useful for hunting unexpected
+  lateral movement over RDP and auditing access from outside approved jump
+  hosts or administrative subnets. Enable Logon success auditing on the target
+  Windows host. Rustinel collects 4624 through its default Windows Security
+  channel subscription.
+references:
+  - https://attack.mitre.org/techniques/T1021/001/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#audit-policy
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.lateral-movement
+  - attack.t1021.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+    IpAddress|cidr:
+      - '0.0.0.0/0'
+      - '::/0'
+  filter_local_or_unspecified:
+    IpAddress|cidr:
+      - '0.0.0.0/32'
+      - '127.0.0.0/8'
+      - '::/128'
+      - '::1/128'
+      - '::ffff:0.0.0.0/128'
+      - '::ffff:127.0.0.0/104'
+  condition: selection and not filter_local_or_unspecified
+falsepositives:
+  - Legitimate administrative RDP sessions from jump hosts, bastions or IT
+    management subnets; add their CIDRs to a filter before alerting.
+level: medium
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Offline replay and unit fixtures exercise remote IPv4/IPv6 addresses and
+    loopback/placeholder exclusions without opening RDP sessions against a
+    hosted Windows runner.
+  tuning:
+    - surface: IpAddress
+      guidance: >
+        Add a CIDR exclusion for approved jump hosts, VPN pools and IT
+        management subnets so only unexpected RDP sources remain.
+  negatives:
+    - reason: Interactive console logon (not RDP)
+      fields:
+        EventID: '4624'
+        LogonType: '2'
+        IpAddress: '198.51.100.20'
+        TargetUserName: 'alice'
+    - reason: Loopback RDP tunnelled locally
+      fields:
+        EventID: '4624'
+        LogonType: '10'
+        IpAddress: '127.0.0.1'
+        TargetUserName: 'alice'
+    - reason: RDP event with placeholder address
+      fields:
+        EventID: '4624'
+        LogonType: '10'
+        IpAddress: '-'
+        TargetUserName: 'alice'

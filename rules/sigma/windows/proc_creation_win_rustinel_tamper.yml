@@ -1,0 +1,84 @@
+title: Rustinel Agent Service Stop, Disable or Termination Attempt (Windows)
+id: 1d799c4a-5bc0-45b2-b3cf-52c9b9d0e5eb
+status: experimental
+description: >
+  Detects command-line attempts to stop, disable, delete, uninstall or kill the
+  Rustinel endpoint agent on Windows via sc.exe, net.exe, taskkill.exe,
+  PowerShell service/process cmdlets, or `rustinel service stop|uninstall`.
+  Monitoring agent self-protection catches attackers attempting to blind the
+  sensor before deploying ransomware or post-exploitation payloads.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/operations.md#manage-the-service
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_sc_net:
+    Image|endswith:
+      - '\sc.exe'
+      - '\net.exe'
+      - '\net1.exe'
+    CommandLine|contains:
+      - 'stop'
+      - 'config'
+      - 'delete'
+      - 'disabled'
+  selection_ps:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains:
+      - 'Stop-Service'
+      - 'Set-Service'
+      - 'Stop-Process'
+      - 'Remove-Service'
+  # Match rustinel as a standalone argument token, not as part of a directory
+  # path in argv[0] (e.g. a binary located under a folder containing "rustinel").
+  selection_target:
+    CommandLine|re: '(?i)\s["'']?rustinel(?:\.exe)?(?:["'']?(?:\s|$))'
+  selection_taskkill:
+    Image|endswith: '\taskkill.exe'
+    CommandLine|re: '(?i)\s["'']?rustinel(?:\.exe)?(?:["'']?(?:\s|$))'
+  selection_cli:
+    Image|endswith: '\rustinel.exe'
+    CommandLine|contains:
+      - 'service stop'
+      - 'service uninstall'
+  condition: ((selection_sc_net or selection_ps) and selection_target) or selection_taskkill or selection_cli
+falsepositives:
+  - Authorized Rustinel upgrades or maintenance windows performed by endpoint
+    management tooling.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude the exact installed path of your endpoint management or
+        upgrade orchestrator during planned Rustinel upgrades.
+  negatives:
+    - reason: Querying Rustinel service status with sc.exe
+      fields:
+        Image: 'C:\Windows\System32\sc.exe'
+        CommandLine: 'sc.exe query Rustinel'
+    - reason: Starting the Rustinel service
+      fields:
+        Image: 'C:\Windows\System32\net.exe'
+        CommandLine: 'net.exe start Rustinel'
+    - reason: Checking Rustinel status via its CLI
+      fields:
+        Image: 'C:\Program Files\Rustinel\rustinel.exe'
+        CommandLine: 'rustinel.exe service status'
+    - reason: Stopping an unrelated Windows service
+      fields:
+        Image: 'C:\Windows\System32\sc.exe'
+        CommandLine: 'sc.exe stop Spooler'

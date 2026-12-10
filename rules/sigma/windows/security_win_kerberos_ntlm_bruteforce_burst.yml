@@ -1,0 +1,55 @@
+title: Windows Kerberos or NTLM Brute-Force Burst Against an Account
+id: a75a8646-5e33-4d9e-8c8a-d61c63053e41
+status: experimental
+description: >
+  Detects at least ten Kerberos pre-authentication failures (4771) or NTLM
+  credential validation failures (4776) against the same non-machine account
+  within five minutes. Catches domain-level password guessing on domain
+  controllers even when individual member servers do not log 4625. Enable
+  Kerberos Authentication Service and Credential Validation failure auditing on
+  domain controllers.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#audit-policy
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - 87fc39b5-ff71-4f73-a066-fdf028dd81fb
+  group-by:
+    - TargetUserName
+  timespan: 5m
+  condition:
+    gte: 10
+falsepositives:
+  - A service or mobile client repeatedly retrying a recently changed domain
+    password.
+level: medium
+rustinel:
+  roles: [domain_controller, server]
+  telemetry: [security]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Offline replay and unit fixtures exercise the 4771/4776 failure threshold,
+    account grouping and window without a domain controller on the hosted
+    runner.
+  tuning:
+    - surface: condition
+      guidance: >
+        Raise the count threshold on high-volume domain controllers where
+        stale-password lockouts are common.
+  negatives:
+    - reason: Nine 4771 pre-auth failures for one account, one below threshold
+      fields:
+        EventID: '4771'
+        Status: '0x18'
+        TargetUserName: 'alice'
+        IpAddress: '198.51.100.20'
+        count: 9

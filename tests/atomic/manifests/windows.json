@@ -907,6 +907,41 @@
           "equals": "etw_powershell_core"
         }
       ]
+    },
+    {
+      "id": "f1dff495-c9be-4547-b3d1-a08d6280a168",
+      "name": "windows_browser_mail_ancestor_lolbin",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/browser_mail_ancestor_lolbin.ps1"
+    },
+    {
+      "id": "81056882-e532-4524-aa1b-8873b002ba21",
+      "name": "windows_indirect_office_webserver_shell",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/indirect_office_webserver_shell.ps1"
+    },
+    {
+      "id": "decfef75-6c4c-4745-931a-7ea63d930e39",
+      "name": "windows_powershell_logging_disabled_reg",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/powershell_logging_disabled_reg.ps1"
+    },
+    {
+      "id": "1d799c4a-5bc0-45b2-b3cf-52c9b9d0e5eb",
+      "name": "windows_rustinel_tamper_sc",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/rustinel_tamper_sc.ps1"
+    },
+    {
+      "id": "1f3c2a7f-3aa6-4f52-966c-b2dd9d148884",
+      "name": "windows_rustinel_config_rules_tamper",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/rustinel_config_rules_tamper.ps1"
     }
   ]
 }
