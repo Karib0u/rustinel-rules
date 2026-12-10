@@ -1,6 +1,6 @@
 title: Local Account Hidden from the Login Window
 id: 55eaad6e-88a1-4eae-8014-24d96a68f965
-status: experimental
+status: test
 description: >
   Detects configuration that hides a local account from the macOS login window
   and user lists: `dscl . -create /Users/<name> IsHidden 1`, or `defaults

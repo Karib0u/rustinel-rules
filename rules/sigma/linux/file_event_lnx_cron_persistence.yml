@@ -1,6 +1,6 @@
 title: Cron Job Persistence
 id: 4e5f6071-8293-44a5-8eb6-3f4a5b6c7d84
-status: experimental
+status: test
 description: >
   Detects creation of cron entries in system cron directories or user crontab
   spools, a classic scheduled-task persistence mechanism. Package installs also

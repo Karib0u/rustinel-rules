@@ -1,6 +1,6 @@
 title: PAM Configuration or Module Tampering
 id: 2ef433bf-d843-424c-8223-c31efb639535
-status: experimental
+status: test
 description: >
   Detects a write to /etc/pam.d/ or to a pam_*.so module under a security
   directory by anything other than a package manager. A modified PAM stack or a

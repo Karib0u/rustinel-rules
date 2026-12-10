@@ -1,6 +1,6 @@
 title: Regsvr32 Remote Scriptlet Execution (Squiblydoo)
 id: 9a0c3e75-6d8b-4f12-bc34-1e7a5d9c0b06
-status: experimental
+status: stable
 description: >
   Detects regsvr32.exe loading a remote or UNC-hosted scriptlet (scrobj) to
   proxy code execution and bypass application control. Known as the Squiblydoo
@@ -34,3 +34,18 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: CommandLine
+      guidance: >
+        If a legacy installer legitimately registers a scriptlet from an
+        internal share, allowlist its exact host prefix rather than disabling
+        the scrobj.dll check.
+  negatives:
+    - reason: Standard local COM DLL registration
+      fields:
+        Image: 'C:\Windows\System32\regsvr32.exe'
+        CommandLine: 'regsvr32.exe /s C:\Windows\System32\vbscript.dll'
+    - reason: Unregistering an installed application DLL
+      fields:
+        Image: 'C:\Windows\System32\regsvr32.exe'
+        CommandLine: 'regsvr32.exe /u /s "C:\Program Files\App\app.dll"'

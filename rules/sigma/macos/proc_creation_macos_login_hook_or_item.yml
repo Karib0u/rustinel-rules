@@ -1,6 +1,6 @@
 title: Login Hook or Login Item Added from the Command Line
 id: ba4c78ad-7cd1-4fce-b409-57af0f79c814
-status: experimental
+status: test
 description: >
   Detects defaults writing a LoginHook or LogoutHook under
   com.apple.loginwindow, or osascript telling System Events to make a new

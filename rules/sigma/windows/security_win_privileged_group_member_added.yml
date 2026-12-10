@@ -1,6 +1,6 @@
 title: Member Added to Privileged Group
 id: 859d9985-7720-42b1-a557-c1f6f8972642
-status: experimental
+status: test
 description: >
   Detects a member added to a privileged group in the Security log: the local
   Administrators group (4732, group SID S-1-5-32-544) or the Domain Admins,

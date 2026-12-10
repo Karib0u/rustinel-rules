@@ -1,6 +1,6 @@
 title: Microsoft Defender Weakened via PowerShell Cmdlet
 id: 3781aa92-44a2-4a03-a2d0-c8fb08e1110e
-status: experimental
+status: test
 description: >
   Detects PowerShell Module Logging (4103) showing Add-MpPreference or
   Set-MpPreference binding a Defender exclusion (ExclusionPath, ExclusionExtension,

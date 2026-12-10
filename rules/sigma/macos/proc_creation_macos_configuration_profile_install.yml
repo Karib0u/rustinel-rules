@@ -1,6 +1,6 @@
 title: Configuration Profile Installation Attempt (macOS)
 id: c35a831e-4046-4e9b-9378-a180d00814f7
-status: experimental
+status: test
 description: >
   Detects profile installation arguments to profiles or open launching a
   .mobileconfig file from a temporary, Downloads, or shared user directory.

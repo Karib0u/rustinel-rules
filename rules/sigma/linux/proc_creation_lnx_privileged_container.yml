@@ -1,6 +1,6 @@
 title: Privileged Container or Host Root Mount
 id: 51030a36-b4ae-492c-9e71-e6067bb66b34
-status: experimental
+status: test
 description: >
   Detects Docker, Podman or nerdctl container creation with extended privileges,
   the host PID namespace or a bind mount of the host's root filesystem.

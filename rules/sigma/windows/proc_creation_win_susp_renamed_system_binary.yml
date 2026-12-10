@@ -1,6 +1,6 @@
 title: Renamed System Binary Execution
 id: 5ffa485e-7667-4ecc-a17c-fc5f9068c0d4
-status: experimental
+status: test
 description: >
   Detects a well-abused Windows system binary running under a different file
   name. The PE version resource (OriginalFileName) is baked in at build time and

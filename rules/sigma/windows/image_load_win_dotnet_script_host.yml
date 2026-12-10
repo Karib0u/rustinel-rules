@@ -1,6 +1,6 @@
 title: .NET Framework Runtime Loaded by a Script Host
 id: e41b0197-ceee-40dc-92e4-4fd2f25ad59e
-status: experimental
+status: test
 description: >
   Detects a .NET Framework runtime DLL or activation shim loading into
   Windows Script Host or MSHTA. This can indicate managed code staged from

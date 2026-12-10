@@ -1,6 +1,6 @@
 title: Per-User COM Server Registered To a Suspicious Path
 id: 7d68c414-c638-4f68-9837-1c4002df6127
-status: experimental
+status: test
 description: >
   Detects a default InprocServer32 or LocalServer32 value in a user's COM
   class hive pointing to a potentially user-writable location or a script.

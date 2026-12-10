@@ -1,6 +1,6 @@
 title: Netsh Port-Proxy Tunnel Configuration
 id: 6c46cc68-2e66-4834-b058-0a2cfd115409
-status: experimental
+status: test
 description: >
   Detects configuration of a netsh interface portproxy rule, a built-in
   port-forwarding / pivot mechanism used for lateral movement and to expose

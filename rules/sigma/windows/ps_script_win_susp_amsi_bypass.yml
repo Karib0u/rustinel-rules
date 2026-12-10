@@ -1,6 +1,6 @@
 title: AMSI Bypass Pattern in PowerShell ScriptBlock
 id: 31ddbaff-1a32-4eb6-b7ce-647b59aeb901
-status: experimental
+status: test
 description: >
   Detects PowerShell ScriptBlock content that combines an internal AMSI object or
   field with the operation used to tamper with it: setting amsiInitFailed or

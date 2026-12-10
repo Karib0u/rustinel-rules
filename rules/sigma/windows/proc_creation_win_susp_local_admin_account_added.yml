@@ -1,6 +1,6 @@
 title: Local Account Created or Added to Administrators
 id: 6f0d2a91-3b7c-4e58-9a16-8c4e1d7b2a09
-status: experimental
+status: test
 description: >
   Detects creation of a local account or addition of an account to a privileged
   local group via net.exe / net1.exe. Used by adversaries to establish

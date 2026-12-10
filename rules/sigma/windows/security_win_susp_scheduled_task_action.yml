@@ -1,6 +1,6 @@
 title: Scheduled Task Registered With Suspicious Action
 id: 3a1cdc64-a2a1-444b-a04b-32a3f1d09a99
-status: experimental
+status: test
 description: >
   Detects a scheduled task registered (Security 4698) or updated (4702) whose
   action runs a script host, command interpreter or LOLBin together with a

@@ -1,6 +1,6 @@
 title: Registry Hive Dump via reg.exe save
 id: e7a1b9c2-4d6f-4a83-b2e5-1c0d9f3a4b20
-status: experimental
+status: stable
 description: >
   Detects reg.exe being used to export the SAM, SYSTEM or SECURITY hives, which
   together allow offline extraction of local account password hashes and
@@ -36,3 +36,21 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude the exact full path of a documented backup utility only if it
+        exports credential hives via reg.exe save.
+  negatives:
+    - reason: Querying HKLM SYSTEM without saving a hive
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        CommandLine: 'reg.exe query HKLM\SYSTEM\CurrentControlSet'
+    - reason: Saving an unrelated user application hive
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        CommandLine: 'reg.exe save HKCU\Software\App C:\Temp\app.hiv'
+    - reason: Exporting a non-credential subkey
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        CommandLine: 'reg.exe export HKLM\SYSTEM\Setup C:\Temp\setup.reg'

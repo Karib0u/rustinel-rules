@@ -1,6 +1,6 @@
 title: NTDS.dit Copied or Accessed with a File Tool
 id: 6228b718-bcc1-4901-80b9-e2a6fc23a4a6
-status: experimental
+status: test
 description: >
   Detects a file-copy or file-access tool referencing ntds.dit on its command
   line: esentutl.exe with the /y or /vss copy switches, or cmd.exe,

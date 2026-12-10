@@ -1,6 +1,6 @@
 title: Shell History Destroyed in Place
 id: d16b52ef-8048-4edd-aafc-50a5a5c3c889
-status: experimental
+status: test
 description: >
   Detects a history file being emptied or overwritten in place rather than
   deleted — `shred ~/.bash_history`, `truncate -s 0 ~/.zsh_history`,

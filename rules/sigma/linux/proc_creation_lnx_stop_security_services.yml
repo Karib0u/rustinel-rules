@@ -1,6 +1,6 @@
 title: Security Service Stop (auditd / AppArmor / SELinux / EDR)
 id: 0cb59840-b420-4332-b7d1-2c3d4343901f
-status: experimental
+status: test
 description: >
   Detects stopping, disabling or masking of a Linux security service via
   systemctl (auditd, apparmor, and common EDR agents), or disabling SELinux

@@ -1,6 +1,6 @@
 title: Backdoor Account Creation (Duplicate UID 0)
 id: 66fd4673-d86b-41d1-ba33-60d7c66dc962
-status: experimental
+status: stable
 description: >
   Detects useradd or usermod setting an account's UID to 0, a second
   root-equivalent account. The UID itself is required: `-o`/`--non-unique` only
@@ -37,3 +37,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Duplicate UID-0 accounts have no standard administrative purpose;
+        investigate every match.
+  negatives:
+    - reason: Creating a normal unprivileged user account
+      fields:
+        Image: '/usr/sbin/useradd'
+        CommandLine: 'useradd -m -s /bin/bash alice'
+    - reason: Adding an existing user to the docker group
+      fields:
+        Image: '/usr/sbin/usermod'
+        CommandLine: 'usermod -aG docker alice'

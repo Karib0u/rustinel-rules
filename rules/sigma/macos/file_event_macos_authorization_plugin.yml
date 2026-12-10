@@ -1,6 +1,6 @@
 title: Authorization Plugin Written to SecurityAgentPlugins
 id: abc435d7-cb05-4288-8e87-f549e189bbb0
-status: experimental
+status: test
 description: >
   Detects a file written under /Library/Security/SecurityAgentPlugins/, the
   directory loaded by the macOS login and authorization stack. A plugin there

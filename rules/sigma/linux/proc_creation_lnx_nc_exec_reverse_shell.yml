@@ -1,6 +1,6 @@
 title: Netcat or Socat Reverse Shell Execution
 id: 1adaaaca-bfcf-46fe-9bd1-4b475d7bc827
-status: experimental
+status: stable
 description: >
   Detects netcat or socat invoked with an execute flag, the classic pattern for
   a reverse or bind shell (nc -e / --exec, socat EXEC: / SYSTEM:), and the
@@ -78,3 +78,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude a specific container entrypoint parent image only if it uses
+        `socat exec:` by design.
+  negatives:
+    - reason: Netcat TCP port connectivity probe
+      fields:
+        Image: '/usr/bin/nc'
+        CommandLine: 'nc -zv 10.0.0.1 443'
+    - reason: Socat forwarding a local Unix socket without exec
+      fields:
+        Image: '/usr/bin/socat'
+        CommandLine: 'socat TCP-LISTEN:8080,fork UNIX-CONNECT:/run/app.sock'

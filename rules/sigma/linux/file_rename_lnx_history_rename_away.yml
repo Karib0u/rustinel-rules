@@ -1,6 +1,6 @@
 title: Shell History File Renamed Away
 id: 55e6e499-c8d5-4d12-8e03-dd56f113d2a0
-status: experimental
+status: test
 description: >
   Detects a shell history file being renamed out of place — `mv ~/.bash_history
   /tmp/x`, or moving it aside before dropping a sanitized replacement. Matching is

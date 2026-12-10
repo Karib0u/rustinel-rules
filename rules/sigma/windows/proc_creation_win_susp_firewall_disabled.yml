@@ -1,6 +1,6 @@
 title: Windows Firewall Disabled from the Command Line
 id: ddada813-a945-40a5-af78-3131b2e93fe9
-status: experimental
+status: test
 description: >
   Detects turning off the Windows Firewall for any profile through netsh or the
   NetSecurity PowerShell module. Attackers disable the host firewall to open

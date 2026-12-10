@@ -1,6 +1,6 @@
 title: BITS Job Download via bitsadmin
 id: d97177dd-c74f-465e-96c1-194cc1dd681d
-status: experimental
+status: test
 description: >
   Detects bitsadmin.exe starting a direct transfer (/transfer) or adding a file
   (/addfile) whose source is a remote http, https or ftp URL. BITS is a

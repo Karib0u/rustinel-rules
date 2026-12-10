@@ -1,6 +1,6 @@
 title: Microsoft Defender Exclusion or Disable via PowerShell Command Line
 id: 021a78f0-210b-4932-bb12-26820eedc3c1
-status: experimental
+status: test
 description: >
   Detects PowerShell adding Microsoft Defender exclusions with Add-MpPreference,
   or switching off a protection feature with Set-MpPreference -Disable*. Seen in

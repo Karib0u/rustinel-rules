@@ -1,6 +1,6 @@
 title: Launch Agent or Daemon Plist Written by a Shell or Scripting Process
 id: 8da551dd-08cf-4b73-b3cc-a18708f548b4
-status: experimental
+status: test
 description: >
   Detects a LaunchAgents or LaunchDaemons property list written by a shell or
   scripting interpreter (sh, bash, zsh, python, perl, ruby, osascript) or by a

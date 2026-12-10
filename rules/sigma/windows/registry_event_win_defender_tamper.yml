@@ -1,6 +1,6 @@
 title: Microsoft Defender Tampering via Registry
 id: b2c3d4e5-8f90-4123-8b4c-5d6e7f801a11
-status: experimental
+status: stable
 description: >
   Detects registry writes that disable core Microsoft Defender protections
   such as anti-spyware, real-time monitoring and behavior monitoring by setting
@@ -43,3 +43,20 @@ rustinel:
     - registry_set
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: Image
+      guidance: >
+        During planned AV migrations, scope temporary exclusions to the exact
+        installed path of the migration orchestrator rather than removing the
+        Defender key checks.
+  negatives:
+    - reason: Re-enabling Defender real-time monitoring (value 0)
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection\DisableRealtimeMonitoring'
+        Details: 'DWORD (0x00000000)'
+    - reason: Setting an unrelated policy value to 1
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU\NoAutoUpdate'
+        Details: 'DWORD (0x00000001)'

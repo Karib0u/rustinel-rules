@@ -1,6 +1,6 @@
 title: Quarantine Attribute Removed via xattr
 id: 0b4db6de-848b-48e5-bebc-9fc4a2e24db2
-status: experimental
+status: test
 description: >
   Detects `xattr` removing the com.apple.quarantine attribute, either by name
   (`xattr -d com.apple.quarantine`) or by clearing every extended attribute

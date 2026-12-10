@@ -1,6 +1,6 @@
 title: Linux Download and Execute Piped to Shell
 id: 94fb53c7-debd-4287-99e4-6eb0ba923731
-status: experimental
+status: test
 description: >
   Detects shell command lines that fetch remote content with curl or wget and
   pipe it directly into an interpreter. This is common in malware staging and

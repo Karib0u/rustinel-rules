@@ -1,6 +1,6 @@
 title: Outbound Network Connection from Shell Binary (macOS)
 id: e6aa2995-f56a-454a-af2c-14db0ec296ee
-status: experimental
+status: test
 description: >
   Detects a network connection attributed to a shell binary (bash, sh, dash,
   zsh, ksh) with a public destination. A shell only opens sockets itself

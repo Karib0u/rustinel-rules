@@ -1,6 +1,6 @@
 title: Prefetch or Event Log File Deleted
 id: 127db158-346f-4244-b2ad-1522e7c3c2a1
-status: experimental
+status: test
 description: >
   Detects deletion of a Windows Prefetch file (.pf under C:\Windows\Prefetch) or
   of an event log file (.evtx under System32\winevt\Logs). Prefetch records which

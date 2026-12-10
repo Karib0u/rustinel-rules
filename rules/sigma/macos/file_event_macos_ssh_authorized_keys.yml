@@ -1,6 +1,6 @@
 title: SSH authorized_keys Written (macOS)
 id: c92540cf-466d-4959-ab25-1c456bedf9d5
-status: experimental
+status: test
 description: >
   Detects a write to a user's SSH authorized_keys file on macOS, the file that
   lets a holder of the matching private key log in over SSH. Endpoint Security

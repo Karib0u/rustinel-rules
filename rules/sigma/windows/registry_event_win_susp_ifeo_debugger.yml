@@ -1,6 +1,6 @@
 title: IFEO Debugger or SilentProcessExit Hijack
 id: cda4a133-fe67-4aa6-815d-f8c69ff16828
-status: experimental
+status: test
 description: >
   Detects registry writes that attach a Debugger to an Image File Execution
   Options entry, set the IFEO GlobalFlag to 0x200 (enabling SilentProcessExit
@@ -49,3 +49,19 @@ rustinel:
     - registry_set
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: TargetObject
+      guidance: >
+        On developer workstations using WinDbg or gflags attach-on-launch,
+        scope exceptions to the specific debugged binary or dev host group.
+  negatives:
+    - reason: Writing an unrelated registry value under Image File Execution Options
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\app.exe\MitigationOptions'
+        Details: 'DWORD (0x00000001)'
+    - reason: Writing a Debugger value outside IFEO
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKCU\Software\Contoso\App\Debugger'
+        Details: 'windbg.exe'

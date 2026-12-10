@@ -1,6 +1,6 @@
 title: Immutable Attribute Added to Linux Persistence Paths
 id: 81c851b7-74ea-4cae-80aa-ee45b25fb0af
-status: experimental
+status: test
 description: >
   Detects chattr adding the immutable attribute to cron, SSH authorized keys,
   ld.so.preload, systemd, PAM or sudoers paths. Immutability can prevent ordinary

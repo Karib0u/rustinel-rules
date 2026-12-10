@@ -1,6 +1,6 @@
 title: System Log Clearing (journal and /var/log)
 id: 6b124b53-1d4b-48a2-86b7-4df9bf43de61
-status: experimental
+status: test
 description: >
   Detects clearing of system logs — vacuuming the systemd journal, or removing /
   truncating / shredding files under /var/log. A standard step in cryptominer and

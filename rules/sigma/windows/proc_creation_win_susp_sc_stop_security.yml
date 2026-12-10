@@ -1,6 +1,6 @@
 title: Security Service Stop or Disable via sc or net
 id: 43c59081-d5ec-4153-9e26-04e66e07461a
-status: experimental
+status: test
 description: >
   Detects use of sc.exe or net.exe to stop, disable or delete a security service
   (Microsoft Defender, Defender for Endpoint, the Windows Security Center,

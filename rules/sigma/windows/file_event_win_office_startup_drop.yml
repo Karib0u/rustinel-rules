@@ -1,6 +1,6 @@
 title: Office Startup Macro or Add-in File Written
 id: 11a1e1f0-f49f-4f26-8205-3cdee4e52756
-status: experimental
+status: test
 description: >
   Detects macro-capable workbooks, templates, or add-ins written directly to
   an Excel XLSTART or Word Startup directory, or a write to the default

@@ -1,6 +1,6 @@
 title: Active Directory Database (NTDS.dit) Extraction via ntdsutil IFM
 id: a3c7e9b4-2f81-4d56-8c0a-6b2d1f4e9c22
-status: experimental
+status: stable
 description: >
   Detects extraction of the Active Directory database through ntdsutil
   Install From Media (IFM): ntdsutil.exe asked to create a full, RODC or
@@ -41,3 +41,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: User
+      guidance: >
+        Scope alerts to domain controllers and correlate against change tickets
+        for planned IFM media creation.
+  negatives:
+    - reason: Inspecting ntdsutil roles without IFM creation
+      fields:
+        Image: 'C:\Windows\System32\ntdsutil.exe'
+        CommandLine: 'ntdsutil.exe roles connections quit quit'
+    - reason: Checking ntdsutil files integrity
+      fields:
+        Image: 'C:\Windows\System32\ntdsutil.exe'
+        CommandLine: 'ntdsutil.exe "activate instance ntds" files integrity quit quit'

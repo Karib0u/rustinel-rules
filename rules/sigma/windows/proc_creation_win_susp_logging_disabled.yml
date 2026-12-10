@@ -1,6 +1,6 @@
 title: Windows Event Channel or ETW Session Stopped from the Command Line
 id: d27324cd-1546-46de-b237-1cc7195e7210
-status: experimental
+status: test
 description: >
   Detects attempts to disable an event log channel with wevtutil or stop a
   live Event Trace Session with logman. Both actions can interrupt telemetry

@@ -1,6 +1,6 @@
 title: WMI Process Execution via WMIC
 id: 2a3c3182-80b8-42d4-bd39-83c55582ef70
-status: experimental
+status: test
 description: >
   Detects wmic.exe launching a process through the WMI process call create
   method. This living-off-the-land technique is used for local execution,

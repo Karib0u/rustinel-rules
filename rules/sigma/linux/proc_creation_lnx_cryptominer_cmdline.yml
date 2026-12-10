@@ -1,6 +1,6 @@
 title: Cryptominer Command Line
 id: 43dae6e5-fb47-46a0-90a3-a0992f985eaa
-status: experimental
+status: test
 description: >
   Detects a process whose command line carries stratum mining-pool URLs or the
   donate-level option shared by XMRig and its forks. Matches by arguments, so it

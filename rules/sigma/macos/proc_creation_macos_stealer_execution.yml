@@ -1,6 +1,6 @@
 title: sudo Password from Stdin or JXA Objective-C Import
 id: aa829539-72ff-4da9-a986-d5ce84293bba
-status: experimental
+status: test
 description: >
   Detects sudo requesting password input from stdin or osascript using the
   JavaScript for Automation language with an inline Objective-C import.

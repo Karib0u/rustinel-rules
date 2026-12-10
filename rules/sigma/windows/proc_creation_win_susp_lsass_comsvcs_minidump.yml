@@ -1,6 +1,6 @@
 title: LSASS Memory Dump via comsvcs.dll MiniDump
 id: 7d2a8f31-4b6c-49e0-a1f8-3c5d9e0b2a05
-status: experimental
+status: stable
 description: >
   Detects rundll32 calling the MiniDump export of comsvcs.dll to dump the
   memory of a process (typically LSASS) for offline credential extraction.
@@ -40,3 +40,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Legitimate comsvcs.dll MiniDump use is extremely rare; investigate any
+        match and restrict any forensic exception to the exact analyst host.
+  negatives:
+    - reason: rundll32 invoking an unrelated DLL export
+      fields:
+        Image: 'C:\Windows\System32\rundll32.exe'
+        CommandLine: 'rundll32.exe shell32.dll,Control_RunDLL appwiz.cpl'
+    - reason: Plain text referencing comsvcs MiniDump in cmd echo
+      fields:
+        Image: 'C:\Windows\System32\cmd.exe'
+        CommandLine: 'cmd.exe /c echo comsvcs.dll MiniDump'

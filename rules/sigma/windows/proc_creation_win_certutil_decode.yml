@@ -1,6 +1,6 @@
 title: Certutil Decoding to an Executable or Staging Path
 id: 439b4c58-8ead-4719-8a84-dca5d7e4f612
-status: experimental
+status: test
 description: >
   Detects certutil invocation with -decode or -decodehex and an output argument
   that has an executable or script extension or points into a common writable

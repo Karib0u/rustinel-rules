@@ -1,6 +1,6 @@
 title: Shell Profile Modified by a Shell or Scripting Process
 id: b01a8433-8768-4825-8d7e-665e132f17b6
-status: experimental
+status: test
 description: >
   Detects a shell or scripting interpreter writing a zsh or bash startup file.
   Attackers append a line to ~/.zshrc, ~/.zprofile or the system profile so

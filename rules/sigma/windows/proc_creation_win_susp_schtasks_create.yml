@@ -1,6 +1,6 @@
 title: Scheduled Task Creation via Schtasks
 id: 4a596825-4674-4db3-b360-842435edf11a
-status: experimental
+status: test
 description: >
   Detects scheduled task creation through schtasks.exe. Adversaries use
   scheduled tasks for persistence, execution and privilege escalation. This

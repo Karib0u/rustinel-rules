@@ -1,6 +1,6 @@
 title: Microsoft Defender Exclusion Added
 id: efac4650-a3aa-4dd9-9f6f-679bfcf14c16
-status: experimental
+status: test
 description: >
   Detects Microsoft Defender Operational event 5007 where a scan exclusion was
   added or changed: the new value is under the `Exclusions\\Paths`,

@@ -1,6 +1,6 @@
 title: Dynamic Linker Hijacking via ld.so.preload
 id: 0a1b2c3d-4e5f-4061-8a72-9b0c1d2e3f40
-status: experimental
+status: stable
 description: >
   Detects creation of /etc/ld.so.preload, which forces a shared object to be
   loaded into every dynamically linked process. This file does not exist by
@@ -30,3 +30,17 @@ rustinel:
     - file_event
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: Image
+      guidance: >
+        Allowlist the exact full executable path of a security or APM installer
+        only if it intentionally configures `/etc/ld.so.preload`.
+  negatives:
+    - reason: ldconfig updating the shared library cache
+      fields:
+        Image: '/usr/sbin/ldconfig'
+        TargetFilename: '/etc/ld.so.cache'
+    - reason: Editing a linker search-path drop-in file
+      fields:
+        Image: '/usr/bin/dpkg'
+        TargetFilename: '/etc/ld.so.conf.d/libc.conf'

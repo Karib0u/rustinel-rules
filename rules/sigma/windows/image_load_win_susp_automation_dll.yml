@@ -1,6 +1,6 @@
 title: Unmanaged PowerShell via Automation DLL in Foreign Host
 id: 86c19f1a-add5-4553-9c24-f76e7fe3da9d
-status: experimental
+status: test
 description: >
   Detects System.Management.Automation.dll being loaded by a process other than
   a known PowerShell host. Cobalt Strike powerpick, Empire psinject and most

@@ -1,6 +1,6 @@
 title: Shell Profile / RC File Persistence
 id: 5f607182-93a4-45b6-9fc7-4a5b6c7d8e95
-status: experimental
+status: test
 description: >
   Detects creation or replacement of shell initialization files (user rc files,
   /etc/profile.d drop-ins) used to execute attacker code at shell startup.

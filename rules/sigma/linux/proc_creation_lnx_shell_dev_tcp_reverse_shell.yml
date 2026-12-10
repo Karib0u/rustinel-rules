@@ -1,6 +1,6 @@
 title: Linux Reverse Shell via /dev/tcp
 id: a3c5c821-004a-4e52-8684-0f7f9ea0404c
-status: experimental
+status: stable
 description: >
   Detects shell command lines that use the /dev/tcp pseudo-device for an
   interactive reverse shell. /dev/tcp is a feature of bash and ksh93, not of
@@ -46,3 +46,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: CommandLine
+      guidance: >
+        Exclude specific internal health-check scripts only if they open
+        `/dev/tcp` with interactive stream redirection.
+  negatives:
+    - reason: Simple /dev/tcp port connectivity check without shell redirection
+      fields:
+        Image: '/usr/bin/bash'
+        CommandLine: 'bash -c "echo > /dev/tcp/10.0.0.1/443"'
+    - reason: Ordinary interactive bash session
+      fields:
+        Image: '/usr/bin/bash'
+        CommandLine: 'bash -l'

@@ -1,6 +1,6 @@
 title: Systemd Unit Persistence
 id: 3d4e5f60-7182-4394-9da5-2e3f4a5b6c73
-status: experimental
+status: test
 description: >
   Detects creation of a systemd service, timer, socket or drop-in override in a
   system, runtime or per-user unit directory. Package installations and updates

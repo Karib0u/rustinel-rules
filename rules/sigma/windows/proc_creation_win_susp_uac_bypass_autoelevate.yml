@@ -1,6 +1,6 @@
 title: UAC Bypass via Auto-Elevating LOLBin
 id: f2b8c4d1-6e90-4a27-9d3b-5a1c2e7f8b21
-status: experimental
+status: stable
 description: >
   Detects a known auto-elevating Windows binary (fodhelper, computerdefaults,
   sdclt, eventvwr, slui, wsreset) spawning a command interpreter or scripting
@@ -45,3 +45,24 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: Image
+      guidance: >
+        Auto-elevating Windows utilities rarely spawn command interpreters;
+        investigate every match before adding a narrow CommandLine filter.
+  negatives:
+    - reason: Event Viewer launching MMC normally
+      fields:
+        Image: 'C:\Windows\System32\mmc.exe'
+        ParentImage: 'C:\Windows\System32\eventvwr.exe'
+        CommandLine: 'mmc.exe eventvwr.msc'
+    - reason: ComputerDefaults opening System Settings
+      fields:
+        Image: 'C:\Windows\ImmersiveControlPanel\SystemSettings.exe'
+        ParentImage: 'C:\Windows\System32\computerdefaults.exe'
+        CommandLine: 'SystemSettings.exe'
+    - reason: Explorer launching cmd.exe normally
+      fields:
+        Image: 'C:\Windows\System32\cmd.exe'
+        ParentImage: 'C:\Windows\explorer.exe'
+        CommandLine: 'cmd.exe'

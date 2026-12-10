@@ -1,6 +1,6 @@
 title: Messaging or File-Sharing DNS Query from Unexpected Process (Linux)
 id: 5618002a-49ca-4dbd-9a15-bb15ff596367
-status: experimental
+status: test
 description: >
   Detects an attributed DNS lookup for messaging, paste, or file-sharing
   services from a process outside the browser and service-specific client

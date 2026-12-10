@@ -1,6 +1,6 @@
 title: launchctl Load from User-Writable Path
 id: 578195d3-de1a-4c46-84c8-b246a060474c
-status: experimental
+status: test
 description: >
   Detects `launchctl load` or `launchctl bootstrap` of a property list located
   in a temporary or shared directory (/tmp, /var/tmp, /Users/Shared,
