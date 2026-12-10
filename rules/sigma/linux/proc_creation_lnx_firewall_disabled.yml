@@ -1,6 +1,6 @@
 title: Linux Firewall Rules Flushed or Firewall Disabled
 id: a66f0d92-6e07-47ff-8c9a-400a00e3caec
-status: experimental
+status: test
 description: >
   Detects commands that flush iptables rules or the nftables ruleset, disable UFW,
   or stop or disable the firewalld service.

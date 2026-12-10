@@ -1,6 +1,6 @@
 title: SSH Daemon Configuration Tampering
 id: 9ac8732e-1818-4cda-89ac-01ca08a7b836
-status: experimental
+status: test
 description: >
   Detects a write to OpenSSH daemon configuration files by anything other than a
   package manager. Attackers
@@ -37,3 +37,17 @@ rustinel:
     - file_event
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: filter_pkg
+      guidance: >
+        Add the exact full path of configuration-management tools that manage
+        `/etc/ssh/sshd_config` or `/etc/ssh/sshd_config.d/`.
+  negatives:
+    - reason: Package manager upgrading sshd_config
+      fields:
+        Image: '/usr/bin/dpkg'
+        TargetFilename: '/etc/ssh/sshd_config'
+    - reason: User editing personal SSH client config
+      fields:
+        Image: '/usr/bin/vim'
+        TargetFilename: '/home/alice/.ssh/config'

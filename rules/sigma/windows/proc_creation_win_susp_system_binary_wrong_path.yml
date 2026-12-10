@@ -1,6 +1,6 @@
 title: Windows System Process Name Executed from an Unexpected Path
 id: a30c71e5-f274-46d8-838a-1c0f2b569368
-status: experimental
+status: test
 description: >
   Detects execution of a file named after a core Windows process from outside
   the standard System32 and SysWOW64 locations. Attackers can name executables

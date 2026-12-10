@@ -1,6 +1,6 @@
 title: Kernel Module Load from Suspicious Path
 id: 3f32d825-006a-45e9-b5a9-6e7edeeff13c
-status: experimental
+status: stable
 description: >
   Detects a kernel module loaded from a world-writable or user-owned path
   (/tmp, /dev/shm, /var/tmp, /home). This is the highest-impact Linux persistence
@@ -47,3 +47,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Scope exceptions to kernel-development workstations rather than
+        loosening suspicious-path checks on servers.
+  negatives:
+    - reason: Loading a standard kernel module by name with modprobe
+      fields:
+        Image: '/usr/sbin/modprobe'
+        CommandLine: 'modprobe overlay'
+    - reason: Loading a kernel module from /lib/modules
+      fields:
+        Image: '/usr/sbin/insmod'
+        CommandLine: 'insmod /lib/modules/6.8.0/kernel/drivers/net/dummy.ko'

@@ -1,6 +1,6 @@
 title: Windows Audit Policy Cleared or Disabled from the Command Line
 id: c7eccf1c-329e-423d-8ba0-cdf572b52023
-status: experimental
+status: test
 description: >
   Detects auditpol attempts to clear audit policy, remove per-user policy, or
   disable success or failure auditing. Process telemetry can capture these

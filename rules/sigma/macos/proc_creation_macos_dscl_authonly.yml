@@ -1,6 +1,6 @@
 title: Password Validation via dscl -authonly
 id: 7cdd4118-b1f9-4396-a9fd-728b9d453803
-status: experimental
+status: test
 description: >
   Detects dscl authenticating a local account with -authonly. Infostealers such
   as Atomic Stealer phish the user's password through an osascript dialog and

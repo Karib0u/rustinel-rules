@@ -1,6 +1,6 @@
 title: DNS Query to Tunnel Service (macOS)
 id: 6ffbed18-7975-470b-97ce-33d187ecd839
-status: experimental
+status: test
 description: >
   Detects a DNS lookup for a public tunnelling or reverse-proxy service (ngrok,
   Cloudflare quick tunnels, serveo, localtunnel, pinggy, bore). These services

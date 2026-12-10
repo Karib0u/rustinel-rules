@@ -1,6 +1,6 @@
 title: Cryptominer Command Line (Windows)
 id: ecf18769-8140-452c-b00e-b9debc35375e
-status: experimental
+status: test
 description: >
   Detects command lines with Stratum mining pool URLs or coin selection and
   donation options used by miners such as XMRig. Argument-based detection

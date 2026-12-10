@@ -1,6 +1,6 @@
 title: Linux SSH Startup File Written
 id: f817eb9c-254b-421d-a2f8-c0ee949fa811
-status: experimental
+status: test
 description: >
   Detects a write to a user's .ssh/rc or the system-wide /etc/ssh/sshrc.
   OpenSSH can run these startup files before the user's shell or command,

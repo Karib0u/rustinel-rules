@@ -1,6 +1,6 @@
 title: WMI Permanent Event Consumer Bound (5861)
 id: e3136f60-ae86-4333-9ea5-64e4664a0bb1
-status: experimental
+status: test
 description: >
   Detects WMI-Activity Operational event 5861, which reports a new permanent
   filter-to-consumer binding, where the consumer is a CommandLineEventConsumer

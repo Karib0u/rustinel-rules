@@ -1,6 +1,6 @@
 title: Server-Side Script Created in a Windows Web Root
 id: 27ef6465-457b-4442-a6cc-3af7b595d1df
-status: experimental
+status: test
 description: >
   Detects a file-create event for a server-side script in common IIS, XAMPP,
   WampServer or Apache document roots. This can flag a web shell upload or

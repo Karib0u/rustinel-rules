@@ -1,6 +1,6 @@
 title: Known Offensive PowerShell Cmdlet Invoked
 id: 92557796-ce11-410a-b976-dd63dd189b82
-status: experimental
+status: test
 description: >
   Detects PowerShell Module Logging (4103) recording a command invocation of a
   well-known offensive-framework cmdlet: PowerSploit, Empire, Nishang or

@@ -1,6 +1,6 @@
 title: Account Added to the macOS Admin Group
 id: 97b0f988-7268-4854-9251-4da5a8397da9
-status: experimental
+status: test
 description: >
   Detects a local account being given administrator rights through directory
   services: `dseditgroup -o edit -a <user> ... admin`, `dscl . -append

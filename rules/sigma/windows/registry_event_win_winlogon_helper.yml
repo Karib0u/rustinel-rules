@@ -1,6 +1,6 @@
 title: Winlogon Helper DLL or Shell Modification
 id: 52b94494-756b-40d7-af01-8d0c7d54a6cc
-status: experimental
+status: test
 description: >
   Detects writes to the Winlogon Userinit, Shell, Notify or Taskman values,
   which run an attacker-chosen binary at logon. Complements the Run-key

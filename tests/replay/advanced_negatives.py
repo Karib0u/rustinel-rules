@@ -39,6 +39,7 @@ EVENT_SHAPE = {
     "ps_module": ("PowerShellModule", 4103),
     "ps_classic_start": ("PowerShellClassicStart", 400),
     "wmi": ("Wmi", 5861),
+    "wmi_event": ("Wmi", 11),
     "security": ("Security", 4698),
     "windefend": ("Defender", 5007),
     "application": ("Application", 1),

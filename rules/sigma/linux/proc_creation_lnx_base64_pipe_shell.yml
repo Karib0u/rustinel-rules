@@ -1,6 +1,6 @@
 title: Base64-Decode Piped to Shell
 id: d24c4943-3e22-481f-99ee-ca631b8a77af
-status: experimental
+status: test
 description: >
   Detects a command line that base64-decodes content and pipes the result
   straight into a shell, the standard obfuscation wrapper of cryptominer droppers

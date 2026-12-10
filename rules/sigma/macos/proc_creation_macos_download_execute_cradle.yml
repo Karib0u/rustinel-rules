@@ -1,6 +1,6 @@
 title: Shell Download-and-Execute Pipe Cradle
 id: 3e506273-8f91-42a4-8eb4-5f6071823405
-status: experimental
+status: test
 description: >
   Detects a shell invoked with an inline command that downloads remote content
   with curl or wget and pipes it directly into an interpreter for execution — a

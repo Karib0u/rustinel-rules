@@ -1,6 +1,6 @@
 title: osascript Privileged Shell Command with Staging Indicators
 id: d3aaca03-eeea-4d6b-80a8-8e45c38b4fdd
-status: experimental
+status: test
 description: >
   Detects AppleScript run through osascript that executes `do shell script ...
   with administrator privileges` and whose command carries payload-staging

@@ -1,6 +1,6 @@
 title: Microsoft Defender Real-Time Protection Disabled
 id: e06d7901-46b7-4fe9-a7cb-bbcab05ac0b1
-status: experimental
+status: test
 description: >
   Detects Microsoft Defender Operational event 5001, written when real-time
   protection is disabled. Attackers and malware switch it off (Set-MpPreference,

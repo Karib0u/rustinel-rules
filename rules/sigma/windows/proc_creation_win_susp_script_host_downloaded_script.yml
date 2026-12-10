@@ -1,6 +1,6 @@
 title: Script Host Running a Downloaded or Archive-Extracted Script
 id: 68d288c3-75fa-4773-b195-684657984534
-status: experimental
+status: test
 description: >
   Detects Windows Script Host or Mshta given a script path in Downloads, the
   user temp directory, or a common archive extraction directory. These paths

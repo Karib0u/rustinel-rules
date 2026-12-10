@@ -1,6 +1,6 @@
 title: Outbound Network Connection from Shell Binary
 id: d0c6216e-881c-408f-8e72-0a466522306b
-status: experimental
+status: test
 description: >
   Detects an outbound connection initiated by a shell binary (bash, sh, dash,
   zsh, ksh) to a public address. This is the enrichment-race safety net: a

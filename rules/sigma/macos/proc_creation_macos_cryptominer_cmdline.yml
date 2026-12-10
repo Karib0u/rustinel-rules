@@ -1,6 +1,6 @@
 title: Cryptominer Command Line (macOS)
 id: ae9f76d9-4f90-4111-ab43-0b11314d4ceb
-status: experimental
+status: test
 description: >
   Detects Stratum pool URLs or XMRig-style donate-level and coin options on a
   macOS process command line. Matching arguments also catches renamed or

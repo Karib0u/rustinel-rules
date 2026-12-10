@@ -1,6 +1,6 @@
 title: Boot Recovery Tampering via bcdedit or wbadmin
 id: e86de5fe-3908-4a95-b4e8-930a93bf4555
-status: experimental
+status: stable
 description: >
   Detects disabling of Windows automatic boot recovery via bcdedit, or deletion
   of backup catalogs / system-state backups via wbadmin. These steps fire in
@@ -58,3 +58,21 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude authorized imaging or OS-upgrade orchestration paths only if
+        they alter boot-recovery settings during planned maintenance.
+  negatives:
+    - reason: Enumerating boot configuration entries
+      fields:
+        Image: 'C:\Windows\System32\bcdedit.exe'
+        CommandLine: 'bcdedit.exe /enum'
+    - reason: Re-enabling boot recovery
+      fields:
+        Image: 'C:\Windows\System32\bcdedit.exe'
+        CommandLine: 'bcdedit.exe /set {default} recoveryenabled yes'
+    - reason: Starting a normal Windows backup
+      fields:
+        Image: 'C:\Windows\System32\wbadmin.exe'
+        CommandLine: 'wbadmin.exe start backup -backupTarget:E: -include:C:'

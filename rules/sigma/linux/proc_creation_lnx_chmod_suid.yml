@@ -1,6 +1,6 @@
 title: SUID/SGID Bit Added via chmod
 id: 7a34ffc3-adbc-4d9d-94a4-4bd33ac05cc3
-status: experimental
+status: test
 description: >
   Detects chmod setting the setuid or setgid bit, a standard privilege-escalation
   persistence step after initial access (for example chmod u+s /bin/bash to keep

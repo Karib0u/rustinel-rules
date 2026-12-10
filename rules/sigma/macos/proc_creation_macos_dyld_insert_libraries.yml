@@ -1,6 +1,6 @@
 title: DYLD_INSERT_LIBRARIES Set to a User-Writable Path (macOS)
 id: 52013862-0171-4b0c-a0d0-97bc065109e5
-status: experimental
+status: test
 description: >
   Detects env, a shell, or launchctl setting DYLD_INSERT_LIBRARIES to a
   location in a user home, shared, or temporary directory. The dynamic loader

@@ -1,6 +1,6 @@
 title: Volume Shadow Copy Deletion
 id: 1e9b4d68-2c7a-4f93-8b15-6d0a2e4c1b04
-status: experimental
+status: stable
 description: >
   Detects deletion of volume shadow copies via vssadmin or WMI. This is a
   common anti-recovery step performed by ransomware immediately before or
@@ -36,3 +36,21 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        If an enterprise backup agent legitimately purges shadow copies via
+        vssadmin or wmic, exclude its exact installed ParentImage path.
+  negatives:
+    - reason: Listing existing volume shadow copies
+      fields:
+        Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: 'vssadmin.exe list shadows'
+    - reason: Querying shadow copies with wmic
+      fields:
+        Image: 'C:\Windows\System32\wbem\wmic.exe'
+        CommandLine: 'wmic.exe shadowcopy list brief'
+    - reason: Creating a new shadow copy
+      fields:
+        Image: 'C:\Windows\System32\vssadmin.exe'
+        CommandLine: 'vssadmin.exe create shadow /for=C:'

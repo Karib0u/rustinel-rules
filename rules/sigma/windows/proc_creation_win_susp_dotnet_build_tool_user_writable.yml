@@ -1,6 +1,6 @@
 title: .NET Build or Registration Tool Using a User-Writable Path
 id: 386d44a5-be07-4868-b53e-3af359b0fb18
-status: experimental
+status: test
 description: >
   Detects MSBuild, InstallUtil, RegAsm or RegSvcs running from a commonly
   user-writable directory or referencing a project, solution or assembly there.

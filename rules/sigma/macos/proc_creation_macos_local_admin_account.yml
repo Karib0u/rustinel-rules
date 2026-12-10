@@ -1,6 +1,6 @@
 title: Local Account Created via Directory Services
 id: 2f617384-9012-43b5-9fc5-60718293a416
-status: experimental
+status: test
 description: >
   Detects creation of a local user account with `dscl . -create /Users/...` or
   `sysadminctl -addUser`. Adversaries create accounts to keep a way back onto

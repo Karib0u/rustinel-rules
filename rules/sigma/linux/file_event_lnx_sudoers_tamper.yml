@@ -1,6 +1,6 @@
 title: Sudoers Configuration Tampering
 id: 2c3d4e5f-6071-4283-8c94-1d2e3f4a5b62
-status: experimental
+status: test
 description: >
   Detects a write to /etc/sudoers or a drop-in file under /etc/sudoers.d/ by
   anything other than a package manager, used by attackers to grant passwordless or unauthorized
@@ -33,3 +33,17 @@ rustinel:
     - file_event
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: filter_pkg
+      guidance: >
+        Add the exact full path of configuration-management or provisioning
+        tools that intentionally write `/etc/sudoers.d/` drop-ins.
+  negatives:
+    - reason: Package manager installing a sudoers drop-in
+      fields:
+        Image: '/usr/bin/dpkg'
+        TargetFilename: '/etc/sudoers.d/90-cloud-init-users'
+    - reason: Editing an unrelated file under /etc
+      fields:
+        Image: '/usr/bin/vi'
+        TargetFilename: '/etc/hosts'

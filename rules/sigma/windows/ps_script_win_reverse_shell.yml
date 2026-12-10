@@ -1,6 +1,6 @@
 title: PowerShell Socket Stream With Command Execution
 id: ca63dcb9-6578-41fa-be10-e73f1111f2ff
-status: experimental
+status: test
 description: >
   Detects PowerShell script-block text containing a TCP client or socket,
   stream handling, and dynamic command execution or bidirectional shell

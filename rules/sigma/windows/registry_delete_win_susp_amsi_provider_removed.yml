@@ -1,6 +1,6 @@
 title: AMSI Provider Registration Removed
 id: 35866351-9855-465f-9927-d10eef7c8aea
-status: experimental
+status: test
 description: >
   Detects deletion of a registry key or value under
   HKLM\SOFTWARE\Microsoft\AMSI\Providers. Each subkey is a CLSID that registers

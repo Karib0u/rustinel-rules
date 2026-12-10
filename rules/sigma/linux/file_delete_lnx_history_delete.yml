@@ -1,6 +1,6 @@
 title: Shell History File Deleted
 id: 6df6fcdc-e5e5-413b-aabe-ec3d51d6bfeb
-status: experimental
+status: test
 description: >
   Detects deletion of a shell history file (.bash_history, .zsh_history and
   friends) — an almost-universal attacker hygiene step and a cheap

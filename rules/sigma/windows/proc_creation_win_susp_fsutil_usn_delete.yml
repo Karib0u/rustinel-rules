@@ -1,6 +1,6 @@
 title: USN Journal Deletion via fsutil
 id: 596b49d3-561e-49d7-9538-f3115c1c8cfd
-status: experimental
+status: stable
 description: >
   Detects deletion of the NTFS USN change journal via fsutil, an anti-forensics
   step common to ransomware (LockBit and others) and hands-on-keyboard
@@ -30,3 +30,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude documented disk-imaging or storage-repair automation by exact
+        ParentImage path if it resets the USN journal.
+  negatives:
+    - reason: Querying the USN journal
+      fields:
+        Image: 'C:\Windows\System32\fsutil.exe'
+        CommandLine: 'fsutil.exe usn queryjournal C:'
+    - reason: Listing mounted drives with fsutil
+      fields:
+        Image: 'C:\Windows\System32\fsutil.exe'
+        CommandLine: 'fsutil.exe fsinfo drives'

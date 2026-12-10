@@ -1,6 +1,6 @@
 title: Registry Run Key Persistence
 id: a1b2c3d4-7e8f-4012-9a3b-4c5d6e7f0a10
-status: experimental
+status: test
 description: >
   Detects creation or modification of autorun Run / RunOnce keys, a widely used
   persistence mechanism that survives reboot. Expected to fire on legitimate

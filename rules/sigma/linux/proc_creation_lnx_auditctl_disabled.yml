@@ -1,6 +1,6 @@
 title: Linux Audit Rules Deleted or Auditing Disabled
 id: 40109cc2-5bab-4d23-9761-080badad3447
-status: experimental
+status: test
 description: >
   Detects auditctl deleting every audit rule (-D) or turning auditing off
   (-e 0). Attackers clear the audit configuration before acting so that later

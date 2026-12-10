@@ -1,6 +1,6 @@
 title: LSASS Memory Dump via Procdump
 id: 04d66f93-97ae-4674-96a8-1bb524a1da60
-status: experimental
+status: stable
 description: >
   Detects Sysinternals Procdump being used to dump the memory of LSASS for
   offline credential extraction, including when the binary has been renamed.
@@ -50,3 +50,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: User
+      guidance: >
+        Exclude dedicated forensic-capture hosts or incident-response accounts
+        rather than loosening the LSASS dump argument match.
+  negatives:
+    - reason: Procdump capturing a non-LSASS application crash
+      fields:
+        Image: 'C:\Tools\procdump64.exe'
+        CommandLine: 'procdump64.exe -ma notepad.exe C:\Temp\notepad.dmp'
+    - reason: Checking Procdump version and help
+      fields:
+        Image: 'C:\Tools\procdump64.exe'
+        CommandLine: 'procdump64.exe -?'

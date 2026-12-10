@@ -1,6 +1,6 @@
 title: Potential DNS Tunnel by Query Name Shape
 id: 89f6e24f-ca51-4c1d-beaf-018c9b9d856f
-status: experimental
+status: test
 description: >
   Detects DNS names with a long label, a long total name, or an unusually
   deep label hierarchy. Encoded data in DNS tunnels can produce these shapes.

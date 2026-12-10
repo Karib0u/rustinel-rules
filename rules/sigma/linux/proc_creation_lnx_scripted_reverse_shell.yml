@@ -1,6 +1,6 @@
 title: Scripted Reverse Shell via Python, Perl, PHP or Ruby
 id: f7c3b270-a699-4597-a5b6-0e2860f3decf
-status: experimental
+status: test
 description: >
   Detects a Python, Perl, PHP or Ruby one-liner that opens a socket, connects out
   and wires it to a shell (dup2, pty.spawn, exec, system or an interactive

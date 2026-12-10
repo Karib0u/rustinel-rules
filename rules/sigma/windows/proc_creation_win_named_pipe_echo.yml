@@ -1,6 +1,6 @@
 title: Cmd Echo Redirected to a Local Named Pipe
 id: 19a336c8-d058-43e3-b033-b128027ca367
-status: experimental
+status: test
 description: >
   Detects cmd.exe launched to echo data directly into a local named pipe, a
   process-start pattern associated with getsystem-style token impersonation.

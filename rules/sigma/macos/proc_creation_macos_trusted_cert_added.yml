@@ -1,6 +1,6 @@
 title: Root Certificate Added to the Trust Store via security
 id: a360dda4-e2ba-42e1-8fda-4a787afebf2d
-status: experimental
+status: test
 description: >
   Detects the security tool adding a trusted certificate. Adware, proxy
   installers and interception tooling add a root certificate so they can read

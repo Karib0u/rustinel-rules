@@ -1,6 +1,6 @@
 title: SSH authorized_keys Written
 id: 1b2c3d4e-5f60-4172-9b83-0c1d2e3f4a51
-status: experimental
+status: test
 description: >
   Detects a write to an SSH authorized_keys file, a common persistence and
   remote-access technique that lets an attacker log in with their own key.
@@ -36,3 +36,17 @@ rustinel:
     - file_event
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: filter_pkg
+      guidance: >
+        Add the exact full path of approved provisioning agents (cloud-init,
+        Ansible, Puppet) that manage authorized_keys on your fleet.
+  negatives:
+    - reason: Package manager writing during package installation
+      fields:
+        Image: '/usr/bin/dpkg'
+        TargetFilename: '/root/.ssh/authorized_keys'
+    - reason: Updating SSH known_hosts rather than authorized_keys
+      fields:
+        Image: '/usr/bin/ssh'
+        TargetFilename: '/home/alice/.ssh/known_hosts'

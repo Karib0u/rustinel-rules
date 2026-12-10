@@ -1,6 +1,6 @@
 title: WMI Event Subscription Persistence
 id: d6adbfee-548b-4def-9e49-8e6940251957
-status: experimental
+status: test
 description: >
   Detects creation of a WMI event subscription — an __EventFilter, a
   CommandLineEventConsumer / ActiveScriptEventConsumer, or the
@@ -45,3 +45,15 @@ rustinel:
     Operation. Collecting 5857-5861 (Karib0u/rustinel#481) would make this a
     direct match on the permanent-subscription events rather than on trace text,
     but it is no longer a prerequisite for the rule to work.
+  tuning:
+    - surface: Operation
+      guidance: >
+        Filter known-good SCCM or enterprise monitoring consumer names in
+        Operation on hosts running those agents.
+  negatives:
+    - reason: Standard WMI ExecQuery against Win32_OperatingSystem
+      fields:
+        Operation: 'Start IWbemServices::ExecQuery - root\cimv2 : SELECT * FROM Win32_OperatingSystem'
+    - reason: Standard WMI GetObject call
+      fields:
+        Operation: 'Start IWbemServices::GetObject - root\cimv2 : Win32_ComputerSystem'

@@ -1,6 +1,6 @@
 title: Ransomware Recovery Inhibition and Security Service Interference
 id: 7bc2737f-007f-4184-a75c-fb1c6773a707
-status: experimental
+status: test
 description: >
   Detects attempts to delete shadow copies, tamper with boot recovery or backups,
   and stop or disable a security service within ten minutes. All three process

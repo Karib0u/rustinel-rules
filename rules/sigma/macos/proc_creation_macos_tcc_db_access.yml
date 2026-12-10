@@ -1,6 +1,6 @@
 title: TCC Privacy Database Targeted on a Command Line
 id: 829cee70-a60f-4e8a-8b2f-38e1fff83e61
-status: experimental
+status: test
 description: >
   Detects a database, copy or dump utility invoked against the TCC privacy
   database (TCC.db). Reading or patching TCC is the permission-bypass step of

@@ -1,6 +1,6 @@
 title: Office Application Spawning a Command Shell
 id: c4a7f2e9-5d3b-4810-a6c1-9e0f3b7d2a03
-status: experimental
+status: test
 description: >
   Detects a Microsoft Office application spawning a command interpreter or
   scripting host. This parent/child relationship is a hallmark of malicious
@@ -43,3 +43,19 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: CommandLine
+      guidance: >
+        Allowlist signed corporate Office add-ins or specific macro command
+        lines on workstations that legitimately shell out from Office.
+  negatives:
+    - reason: Word launching the print spooler helper
+      fields:
+        Image: 'C:\Windows\System32\splwow64.exe'
+        ParentImage: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+        CommandLine: 'splwow64.exe 8192'
+    - reason: Explorer launching cmd.exe normally
+      fields:
+        Image: 'C:\Windows\System32\cmd.exe'
+        ParentImage: 'C:\Windows\explorer.exe'
+        CommandLine: 'cmd.exe'

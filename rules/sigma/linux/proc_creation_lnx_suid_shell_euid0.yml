@@ -1,6 +1,6 @@
 title: Shell Running as Root Through a SUID Binary
 id: b5df6758-24ff-49c0-ba6e-c67760177ddb
-status: experimental
+status: test
 description: >
   Detects a shell started with an effective UID of 0 while its real UID is not
   root. That combination only arises when a set-uid-root shell copy (the classic

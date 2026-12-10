@@ -1,6 +1,6 @@
 title: File Dropped in Startup Folder
 id: 59bbd501-1c61-45c9-940d-9465cabd36c4
-status: experimental
+status: test
 description: >
   Detects a file being written into a Start Menu Startup folder, the file-based
   half of autorun persistence (the registry Run-key half is covered separately).

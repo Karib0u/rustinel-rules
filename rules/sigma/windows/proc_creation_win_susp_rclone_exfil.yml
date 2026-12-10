@@ -1,6 +1,6 @@
 title: Rclone Used to Copy Data to a Remote Storage
 id: 68863af9-9225-4d43-8708-0fb73581d4c6
-status: experimental
+status: test
 description: >
   Detects rclone, including renamed copies identified by the version resource,
   copying or syncing data to a named or connection-string remote, or with a stored

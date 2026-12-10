@@ -1,6 +1,6 @@
 title: Windows Event Log Cleared via Command Line
 id: 5e8b1d44-9c2a-4f67-8d03-7b1a6e3c9d08
-status: experimental
+status: stable
 description: >
   Detects clearing of Windows event logs from a process command line:
   wevtutil.exe with the cl / clear-log verb, or powershell.exe / pwsh.exe
@@ -48,3 +48,21 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude the exact full path of authorized log-maintenance automation
+        only on hosts where scheduled log clearing is documented.
+  negatives:
+    - reason: Listing event logs with wevtutil
+      fields:
+        Image: 'C:\Windows\System32\wevtutil.exe'
+        CommandLine: 'wevtutil.exe el'
+    - reason: Exporting an event log for archiving
+      fields:
+        Image: 'C:\Windows\System32\wevtutil.exe'
+        CommandLine: 'wevtutil.exe epl Security C:\Logs\sec.evtx'
+    - reason: Querying event logs in PowerShell
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -Command Get-EventLog -LogName Security -Newest 10'

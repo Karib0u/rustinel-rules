@@ -1,6 +1,6 @@
 title: WMI or WinRM Provider Spawning a Shell or Script Host
 id: aff3a851-eda8-49fa-8e1e-f353a909541e
-status: experimental
+status: test
 description: >
   Detects a WMI or WinRM provider spawning a command shell or script host.
   The parent-child relationship is a lead for remote execution and can also

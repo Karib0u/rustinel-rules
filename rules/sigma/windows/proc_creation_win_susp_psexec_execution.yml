@@ -1,6 +1,6 @@
 title: PsExec or Renamed PsExec Execution
 id: c28cddd0-5518-4a27-b412-dcf69191825d
-status: experimental
+status: test
 description: >
   Detects PsExec through its PE original name, its service executable, or a
   command line combining the EULA flag with a system, interactive or remote

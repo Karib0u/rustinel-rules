@@ -1,6 +1,6 @@
 title: Tunneling Tool Execution
 id: f6599547-6e3e-4c33-be91-245433216c75
-status: experimental
+status: test
 description: >
   Detects launches of ngrok, Chisel or frpc, Cloudflare Tunnel client commands,
   and Plink with remote port forwarding. Matches the process image, PE original

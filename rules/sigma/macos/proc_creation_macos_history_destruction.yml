@@ -1,6 +1,6 @@
 title: Shell History Destroyed in Place (macOS)
 id: 40b5bf5b-055e-4db2-90df-bd2968ddad9f
-status: experimental
+status: test
 description: >
   Detects a history file being emptied or overwritten in place rather than
   deleted — `truncate -s 0 ~/.zsh_history`, `cat /dev/null > ~/.zsh_history`, or

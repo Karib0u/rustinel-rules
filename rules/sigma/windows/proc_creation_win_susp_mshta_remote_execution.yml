@@ -1,6 +1,6 @@
 title: Mshta Remote or Inline Script Execution
 id: 3c6f9b22-7e1a-4d85-9c0b-2a8d4e6f1b07
-status: experimental
+status: stable
 description: >
   Detects mshta.exe executing remote HTA content or inline script protocols
   (javascript:/vbscript:), a living-off-the-land proxy-execution technique.
@@ -33,3 +33,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: medium
   test_status: atomic
+  tuning:
+    - surface: CommandLine
+      guidance: >
+        Allowlist specific intranet URL prefixes only if legacy line-of-business
+        HTA applications remain in production.
+  negatives:
+    - reason: Local installed HTA file without remote URL or inline script
+      fields:
+        Image: 'C:\Windows\System32\mshta.exe'
+        CommandLine: 'mshta.exe C:\Program Files\App\legacy.hta'
+    - reason: Browser opening an HTTPS URL
+      fields:
+        Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        CommandLine: 'chrome.exe https://example.test'

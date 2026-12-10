@@ -1,6 +1,6 @@
 title: Remote Management Tool Launched from a Staging Path (macOS)
 id: 4e7911b2-63a4-43c0-a97b-61c6f360782b
-status: experimental
+status: test
 description: >-
   Detects known remote management executable names launched from temporary,
   shared-user, or standard Downloads directories. Requires Endpoint Security

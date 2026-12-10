@@ -1,6 +1,6 @@
 title: Windows Audit Policy Success or Failure Auditing Removed
 id: 5a2fd413-6826-47af-8b6b-9e069058c807
-status: experimental
+status: test
 description: >
   Detects Security event 4719 where success or failure auditing was removed from
   an audit subcategory (AuditPolicyChanges %%8448 "Success removed" or %%8450

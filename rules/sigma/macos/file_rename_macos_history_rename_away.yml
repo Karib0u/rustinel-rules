@@ -1,6 +1,6 @@
 title: Shell History File Renamed Away (macOS)
 id: 457c6ee7-e5d8-4f06-b25e-a7a3d40e354d
-status: experimental
+status: test
 description: >
   Detects a shell history file being renamed out of place on macOS — `mv
   ~/.zsh_history /tmp/x`, or moving it aside before dropping a sanitized

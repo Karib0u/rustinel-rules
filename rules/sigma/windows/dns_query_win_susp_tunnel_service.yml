@@ -1,6 +1,6 @@
 title: DNS Query to Tunnel Service
 id: c2f19723-1801-48d4-a45f-c47f2f9d41b5
-status: experimental
+status: test
 description: >
   Detects a DNS lookup for a public tunnelling or reverse-proxy service (ngrok,
   Cloudflare quick tunnels, serveo, localtunnel, pinggy, bore). These services

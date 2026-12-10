@@ -1,6 +1,6 @@
 title: Shell History File Deleted (macOS)
 id: ffd3b3b3-9fd4-4fd2-9988-fe837e062181
-status: experimental
+status: test
 description: >
   Detects deletion of a shell history file on macOS (.zsh_history is the primary
   target on modern macOS, .bash_history on older setups) — an almost-universal

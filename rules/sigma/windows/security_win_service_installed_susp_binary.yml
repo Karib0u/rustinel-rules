@@ -1,6 +1,6 @@
 title: Service Installed With Suspicious Binary Path (Security 4697)
 id: 2095766d-dd72-41f2-b315-3438406c009a
-status: experimental
+status: test
 description: >
   Detects Security event 4697 (a service was installed) whose binary path runs a
   script host or interpreter, uses %COMSPEC%, or points into a user-writable

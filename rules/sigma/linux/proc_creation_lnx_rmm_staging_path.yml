@@ -1,6 +1,6 @@
 title: Remote Management Tool Launched from a Staging Path (Linux)
 id: ed1b952a-5fd2-4ac2-bbc0-387ada9d2afb
-status: experimental
+status: test
 description: >-
   Detects known remote management executable names launched from a home,
   temporary, or shared-memory directory. Requires Linux eBPF process creation

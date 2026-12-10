@@ -1,6 +1,6 @@
 title: Web Server or SQL Server Spawning a Command Shell
 id: 157ffa4c-89d0-4b92-9119-66ca256eea60
-status: experimental
+status: test
 description: >
   Detects an IIS worker, Apache, nginx, Tomcat service wrapper, PHP FastCGI or
   SQL Server process spawning a command interpreter or script host. This is the

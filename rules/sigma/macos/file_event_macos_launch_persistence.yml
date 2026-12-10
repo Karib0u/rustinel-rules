@@ -1,6 +1,6 @@
 title: Launch Agent or Daemon Plist Written
 id: 4d4f5162-7e80-4193-9da3-4e5f60712304
-status: experimental
+status: test
 description: >
   Detects a property-list file written in a LaunchAgents or LaunchDaemons
   directory, the primary macOS persistence location. Endpoint Security reports

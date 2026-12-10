@@ -1,6 +1,6 @@
 title: Mass File Rename to Ransomware-Style Extension (Linux)
 id: ae619e3b-9950-4cec-89f0-8874c142197b
-status: experimental
+status: test
 description: >
   Detects one process renaming at least 50 files to a ransomware-style extension
   within a minute, the signature of file-encrypting ransomware stamping its

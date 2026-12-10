@@ -1,6 +1,6 @@
 title: Unsigned or Ad-Hoc Signed Binary Executed from a Staging Directory
 id: 1a728495-a123-44c6-8ad6-718293a4b527
-status: experimental
+status: test
 description: >
   Detects a process started from a staging location (/tmp, /var/tmp,
   /Users/Shared, or a Downloads folder) whose code signature is neither Apple's
