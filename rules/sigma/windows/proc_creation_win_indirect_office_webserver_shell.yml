@@ -1,0 +1,107 @@
+title: Indirect Shell Spawn From an Office Application or Server Ancestor
+id: 81056882-e532-4524-aa1b-8873b002ba21
+status: experimental
+description: >
+  Detects a shell or script interpreter (PowerShell, cmd, mshta, wscript or
+  cscript) whose process ancestry includes a Microsoft Office document
+  application or a web/database server process, via an intermediate process
+  rather than as a direct child. Uses Rustinel's v1.12.0 AncestorImages field
+  to catch multi-hop chains (such as Office -> helper -> PowerShell or
+  w3wp -> python -> cmd) that evade direct-parent rules while leaving direct
+  spawns to the existing Office and web-server rules.
+references:
+  - https://attack.mitre.org/techniques/T1566/001/
+  - https://attack.mitre.org/techniques/T1505/003/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#process-ancestry
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.initial-access
+  - attack.execution
+  - attack.persistence
+  - attack.t1566.001
+  - attack.t1505.003
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_shell:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\mshta.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '\winword.exe'
+      - '\excel.exe'
+      - '\powerpnt.exe'
+      - '\msaccess.exe'
+      - '\onenote.exe'
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\nginx.exe'
+      - '\tomcat7.exe'
+      - '\tomcat8.exe'
+      - '\tomcat9.exe'
+      - '\tomcat10.exe'
+      - '\sqlservr.exe'
+  # Direct spawns are already covered by the dedicated direct-parent rules.
+  filter_direct_parent:
+    ParentImage|endswith:
+      - '\winword.exe'
+      - '\excel.exe'
+      - '\powerpnt.exe'
+      - '\msaccess.exe'
+      - '\onenote.exe'
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\nginx.exe'
+      - '\tomcat7.exe'
+      - '\tomcat8.exe'
+      - '\tomcat9.exe'
+      - '\tomcat10.exe'
+      - '\sqlservr.exe'
+  condition: selection_shell and selection_ancestor and not filter_direct_parent
+falsepositives:
+  - Enterprise Office add-ins or web application deployment scripts that launch
+    a shell through a helper executable; allowlist the intermediate ParentImage
+    by full path.
+level: high
+rustinel:
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Allowlist the exact installed path of a legitimate Office add-in or
+        application-server helper that must invoke a shell.
+  negatives:
+    - reason: Explorer launching cmd via an intermediate utility
+      fields:
+        Image: 'C:\Windows\System32\cmd.exe'
+        CommandLine: 'cmd.exe /c dir'
+        ParentImage: 'C:\Program Files\Contoso\launcher.exe'
+        AncestorImages:
+          - 'C:\Program Files\Contoso\launcher.exe'
+          - 'C:\Windows\explorer.exe'
+    - reason: Word launching a non-shell helper directly
+      fields:
+        Image: 'C:\Program Files\Microsoft Office\root\Office16\splwow64.exe'
+        CommandLine: 'splwow64.exe 8192'
+        ParentImage: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+        AncestorImages:
+          - 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+          - 'C:\Windows\explorer.exe'
+    - reason: Direct Office-to-PowerShell spawn left to the direct-parent rule
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -NoProfile -Command Get-Date'
+        ParentImage: 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+        AncestorImages:
+          - 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+          - 'C:\Windows\explorer.exe'
