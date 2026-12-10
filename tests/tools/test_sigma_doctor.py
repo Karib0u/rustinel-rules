@@ -134,6 +134,75 @@ class SigmaDoctorTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("could not report", out)
 
+    def test_preview_reports_register_states_and_skips_test_only(self):
+        fine = self.report(doc("a.yml", "can-fire"))
+        preview_sigma = self.root / "preview_tree" / "sigma"
+        (preview_sigma / "windows").mkdir(parents=True)
+        (self.root / "preview_tree" / "preview.yml").write_text(
+            "schema: rustinel-rules/preview@1\n"
+            "entries:\n"
+            "  - id: id-1\n"
+            "    kind: sigma\n"
+            "    path: sigma/windows/blocked.yml\n"
+            "    state: telemetry-blocked\n"
+            "    blocker: https://github.com/Karib0u/rustinel/issues/1\n"
+            "    missing_fields: [process_creation.Foo]\n"
+            "    reason: waiting on field\n"
+            "  - id: id-2\n"
+            "    kind: sigma\n"
+            "    path: sigma/windows/rewrite.yml\n"
+            "    state: rewrite-required\n"
+            "    rewrite_size: small\n"
+            "    reason: needs rewrite\n"
+            "  - id: id-3\n"
+            "    kind: sigma\n"
+            "    path: sigma/windows/fixture.yml\n"
+            "    state: test-only\n"
+            "    reason: atomic fixture\n",
+            encoding="utf-8",
+        )
+        preview_report = self.report(
+            doc("blocked.yml", "can-fire"),
+            doc("rewrite.yml", "can-fire"),
+            doc("fixture.yml", "can-fire"),
+        )
+        engine = self.engine(
+            {
+                "windows-essential": (0, fine),
+                "linux-essential": (0, fine),
+                "windows": (0, preview_report),
+            }
+        )
+        argv = [
+            "sigma_doctor.py",
+            "--engine",
+            str(engine),
+            "--dist",
+            str(self.dist),
+            "--preview",
+            str(preview_sigma),
+        ]
+        out, err = StringIO(), StringIO()
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "", "GITHUB_STEP_SUMMARY": ""}),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            code = sigma_doctor.main()
+        self.assertEqual(code, 0, err.getvalue())
+        output = out.getvalue()
+        self.assertIn(
+            "preview/windows/blocked.yml [telemetry-blocked] is now can-fire: promotion candidate",
+            output,
+        )
+        self.assertIn(
+            "preview/windows/rewrite.yml [rewrite-required] is now can-fire: "
+            "rewrite required before manual promotion",
+            output,
+        )
+        self.assertNotIn("fixture.yml", output)
+
     def test_platform_filter(self):
         fine = self.report(doc("a.yml", "can-fire"))
         engine = self.engine({"linux-essential": (0, fine)})

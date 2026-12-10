@@ -45,8 +45,19 @@
         "missing_fields": {
           "type": "array",
           "description": "For telemetry-blocked entries: the '<category>.<Field>' entries that are never populated.",
+          "minItems": 1,
           "items": { "type": "string", "pattern": "^[a-z_]+\\.[A-Za-z0-9_]+$" },
           "uniqueItems": true
+        },
+        "required_collector": {
+          "type": "string",
+          "description": "For telemetry-blocked entries waiting on an unshipped or gated collector/channel.",
+          "minLength": 1
+        },
+        "rewrite_size": {
+          "type": "string",
+          "description": "For rewrite-required entries: expected effort to reshape the rule for Rustinel telemetry.",
+          "enum": ["small", "medium", "large"]
         },
         "reason": {
           "type": "string",
@@ -54,8 +65,8 @@
         },
         "blocker": {
           "type": "string",
-          "description": "Issue URL that would unblock promotion, when one exists.",
-          "minLength": 1
+          "description": "HTTPS issue URL that would unblock promotion (required for telemetry-blocked entries).",
+          "pattern": "^https://[^\\s]+$"
         },
         "notes": {
           "type": "string"
@@ -64,7 +75,17 @@
       "allOf": [
         {
           "if": { "properties": { "state": { "const": "telemetry-blocked" } } },
-          "then": { "required": ["missing_fields"] }
+          "then": {
+            "required": ["blocker"],
+            "anyOf": [
+              { "required": ["missing_fields"] },
+              { "required": ["required_collector"] }
+            ]
+          }
+        },
+        {
+          "if": { "properties": { "state": { "const": "rewrite-required" } } },
+          "then": { "required": ["rewrite_size"] }
         }
       ]
     }

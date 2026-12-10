@@ -123,7 +123,23 @@ def check_production(engine: Path, targets, summary: list[str]) -> list[str]:
     return errors
 
 
+def _preview_states(preview: Path) -> dict[str, str]:
+    """Map POSIX preview paths (e.g. 'sigma/windows/foo.yml') to register states."""
+    register_path = preview.parent / "preview.yml"
+    if not register_path.is_file():
+        return {}
+    data = yaml.safe_load(register_path.read_text(encoding="utf-8")) or {}
+    states: dict[str, str] = {}
+    for entry in data.get("entries") or []:
+        path = str(entry.get("path") or "").replace("\\", "/")
+        state = entry.get("state")
+        if path and isinstance(state, str):
+            states[path] = state
+    return states
+
+
 def report_preview(engine: Path, preview: Path, only: str | None, summary: list[str]) -> None:
+    states = _preview_states(preview)
     for platform in PLATFORMS:
         rules = preview / platform
         if (only is not None and platform != only) or not rules.is_dir():
@@ -134,13 +150,21 @@ def report_preview(engine: Path, preview: Path, only: str | None, summary: list[
             print(f"preview/{platform}: sigma doctor could not report ({exc})")
             continue
         for doc in report["documents"]:
+            source = doc.get("source")
+            state = states.get(f"sigma/{platform}/{source}") or states.get(f"{platform}/{source}")
+            if state == "test-only":
+                continue
             verdict = verdict_of(doc)
             reasons = ", ".join(r.get("code", "?") for r in doc.get("reasons", []))
-            name = f"preview/{platform}/{doc.get('source')}"
+            name = f"preview/{platform}/{source}"
+            label = f"{name} [{state}]" if state else name
             if verdict == "can-never-fire":
-                print(f"preview: {name} still cannot fire ({reasons})")
+                print(f"preview: {label} still cannot fire ({reasons})")
                 continue
-            line = f"{name} is now {verdict}: promotion candidate"
+            if state == "rewrite-required":
+                line = f"{label} is now {verdict}: rewrite required before manual promotion"
+            else:
+                line = f"{label} is now {verdict}: promotion candidate"
             print(f"preview: {line}")
             summary.append(f"- {line}")
             if os.environ.get("GITHUB_ACTIONS"):
