@@ -811,6 +811,102 @@
       "platform": "windows",
       "engine": "sigma",
       "script": "windows/tunneling_tools.ps1"
+    },
+    {
+      "id": "d9e7303b-ff3b-44db-a0a9-2d8519103639",
+      "name": "windows_lsass_memory_read_access",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/lsass_memory_read_access.ps1"
+    },
+    {
+      "id": "61f46240-84be-4c20-9d24-f1a7c336ae88",
+      "name": "windows_lsass_access_user_writable_source",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/lsass_access_user_writable.ps1"
+    },
+    {
+      "id": "0f9c7357-b122-4cef-aace-fe67afb15315",
+      "name": "windows_remote_thread_sensitive_target",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/remote_thread_sensitive_target.ps1"
+    },
+    {
+      "id": "feadba55-0a1e-47b4-adfe-658942238d11",
+      "name": "windows_injection_rights_sensitive_target",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/remote_thread_sensitive_target.ps1"
+    },
+    {
+      "id": "cfe00a5a-2825-4bf1-b248-4aecfe782bc2",
+      "name": "windows_ps_module_amsi_bypass",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/ps_module_amsi_bypass.ps1"
+    },
+    {
+      "id": "f6224ac2-88fe-4a81-9ad5-277cadbda38d",
+      "name": "windows_ps_module_download_cradle",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/ps_module_download_cradle.ps1"
+    },
+    {
+      "id": "f6224ac2-88fe-4a81-9ad5-277cadbda38d",
+      "name": "windows_pwsh_module_download_cradle",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_module_download_cradle.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "PowerShell Download-and-Execute Cradle in Module Logging"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
+    },
+    {
+      "id": "31ddbaff-1a32-4eb6-b7ce-647b59aeb901",
+      "name": "windows_pwsh_amsi_bypass_scriptblock",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_amsi_bypass_scriptblock.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "AMSI Bypass Pattern in PowerShell ScriptBlock"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
+    },
+    {
+      "id": "c3d4e5f6-9012-4234-9c5d-6e7f8a901a12",
+      "name": "windows_pwsh_download_cradle_scriptblock",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_download_cradle_scriptblock.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "PowerShell Download-and-Execute Cradle"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
     }
   ]
 }

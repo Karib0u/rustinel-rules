@@ -1,0 +1,73 @@
+title: Remote Thread Created in LSASS
+id: 74eabc8e-63b0-42b7-94ad-f53ae140e588
+status: experimental
+description: >
+  Detects a thread started inside LSASS by another process. Apart from Wininit
+  starting LSASS and Windows Error Reporting, nothing should start threads in
+  LSASS. Credential theft tools and SSP loaders inject into LSASS this way to
+  read secrets or load a malicious security package. Uses Rustinel's
+  create_remote_thread telemetry (Kernel-Process thread starts, v1.12.0).
+references:
+  - https://attack.mitre.org/techniques/T1055/
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#windows-cross-process-thread-starts
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.credential-access
+  - attack.defense-evasion
+  - attack.t1003.001
+  - attack.t1055
+logsource:
+  category: create_remote_thread
+  product: windows
+detection:
+  selection:
+    TargetImage|endswith: '\lsass.exe'
+  # Anchor to the system drive root so a lookalike \Windows\System32\ subtree
+  # under a user-writable directory cannot bypass the exclusion.
+  filter_system:
+    SourceImage|re:
+      - '(?i)^[a-z]:\\windows\\system32\\(wininit|csrss|werfault|werfaultsecure)\.exe$'
+  # The creator of a new process starts its initial thread.
+  filter_initial_thread:
+    TargetParentProcessId|fieldref: SourceProcessId
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Security products that inject a monitoring thread into LSASS; allowlist
+    their exact installed image path.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [create_remote_thread]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Starting a thread in the real LSASS is unsafe on a shared hosted runner and
+    is blocked when LSA protection is on. Replay fixtures cover the target,
+    system-source and initial-thread filters; the remote-thread atomic proves
+    the channel fires.
+  tuning:
+    - surface: filter_system
+      guidance: >
+        Add the exact installed path of a security product that starts threads
+        in LSASS. Never filter by file name alone.
+  negatives:
+    - reason: Wininit starting the initial LSASS thread at boot
+      fields:
+        SourceImage: 'C:\Windows\System32\wininit.exe'
+        SourceProcessId: '600'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        TargetParentProcessId: '600'
+    - reason: Windows Error Reporting capturing an LSASS crash
+      fields:
+        SourceImage: 'C:\Windows\System32\WerFaultSecure.exe'
+        SourceProcessId: '5100'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        TargetParentProcessId: '600'
+    - reason: A thread started in another process
+      fields:
+        SourceImage: 'C:\Users\alice\Downloads\tool.exe'
+        SourceProcessId: '5200'
+        TargetImage: 'C:\Windows\System32\svchost.exe'
+        TargetParentProcessId: '700'

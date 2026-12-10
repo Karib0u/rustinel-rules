@@ -1,0 +1,86 @@
+title: LSASS Handle Requested From a User-Writable Path
+id: 61f46240-84be-4c20-9d24-f1a7c336ae88
+status: experimental
+description: >
+  Detects a program under a user profile, ProgramData, the Windows temp folder
+  or PerfLogs requesting a handle to LSASS with more than query or synchronize
+  rights. Credential dumpers and their loaders usually run from these writable
+  locations, and few legitimate programs there need anything beyond
+  PROCESS_QUERY_LIMITED_INFORMATION on LSASS. This complements the
+  memory-read rule with handle duplication, injection and other rights.
+  Requires Rustinel's Windows process-access telemetry (Kernel-Audit-API-Calls),
+  which is off by default: set `windows.etw_process_access = true`.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/field-availability.md#process-access
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection_target:
+    TargetImage|endswith: '\lsass.exe'
+  selection_source:
+    SourceImage|contains:
+      - '\Users\'
+      - '\ProgramData\'
+      - '\Windows\Temp\'
+      - '\PerfLogs\'
+  # Query and synchronize rights only: process lists and wait handles.
+  filter_query_only:
+    DesiredAccess:
+      - '0x400'
+      - '0x1000'
+      - '0x1400'
+      - '0x100000'
+      - '0x100400'
+      - '0x101000'
+      - '0x101400'
+  filter_defender:
+    SourceImage|startswith: 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+  condition: selection_target and selection_source and not 1 of filter_*
+falsepositives:
+  - Security or IT tools installed per user or under ProgramData that inspect
+    LSASS; allowlist their exact image path.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [process_access]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: filter_defender
+      guidance: >
+        Add the full installed path of approved agents under ProgramData.
+        Do not filter by file name alone.
+    - surface: filter_query_only
+      guidance: >
+        Add another query-only mask if a widespread per-user application
+        requests it, after confirming the mask has no VM, thread or handle
+        duplication rights.
+  negatives:
+    - reason: A per-user application listing processes
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Programs\Contoso\contoso.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x1000'
+    - reason: A per-user application waiting on LSASS
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Contoso\updater.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x101000'
+    - reason: Microsoft Defender under ProgramData
+      fields:
+        SourceImage: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.25010.11-0\MsMpEng.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x1fffff'
+    - reason: An installed program outside user-writable paths
+      fields:
+        SourceImage: 'C:\Program Files\Contoso\agent.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x1040'

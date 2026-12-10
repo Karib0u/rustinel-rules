@@ -1,0 +1,94 @@
+title: LSASS Opened With Memory-Read Access
+id: d9e7303b-ff3b-44db-a0a9-2d8519103639
+status: experimental
+description: >
+  Detects a process requesting a handle to LSASS that includes PROCESS_VM_READ
+  (0x10), such as 0x1010, 0x1410 or 0x1fffff, or MAXIMUM_ALLOWED. Reading LSASS
+  memory is the common step of credential dumpers whatever the tool: Mimikatz,
+  ProcDump, comsvcs.dll MiniDump, nanodump and their renamed copies. The rule
+  matches the requested rights, so it also fires when Credential Guard or LSA
+  protection denies the handle. Requires Rustinel's Windows process-access
+  telemetry (Kernel-Audit-API-Calls), which is off by default: set
+  `windows.etw_process_access = true`. The provider reports requested rights
+  only; GrantedAccess and CallTrace are not available.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/field-availability.md#process-access
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.credential-access
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection_target:
+    TargetImage|endswith: '\lsass.exe'
+  # PROCESS_VM_READ is bit 0x10: the second-to-last hex digit is odd.
+  selection_vm_read:
+    DesiredAccess|re: '(?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$'
+  # MAXIMUM_ALLOWED (0x2000000), GENERIC_ALL (0x10000000) or GENERIC_READ (0x80000000).
+  selection_maximum:
+    DesiredAccess|re:
+      - '(?i)^0x[0-9a-f]*[2367abef][0-9a-f]{6}$'
+      - '(?i)^0x[135789abcdef][0-9a-f]{7}$'
+  # Anchor to the system drive root so a lookalike \Windows\System32\ subtree
+  # under a user-writable directory cannot bypass the exclusion.
+  filter_system:
+    SourceImage|re:
+      - '(?i)^[a-z]:\\windows\\system32\\(csrss|wininit|services|svchost|lsass|taskmgr|mrt|werfault|werfaultsecure)\.exe$'
+      - '(?i)^[a-z]:\\windows\\system32\\wbem\\wmiprvse\.exe$'
+  filter_defender:
+    SourceImage|startswith:
+      - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+      - 'C:\Program Files\Windows Defender\'
+  condition: selection_target and (selection_vm_read or selection_maximum) and not 1 of filter_*
+falsepositives:
+  - Antivirus, EDR, backup and monitoring agents that inspect LSASS; add their
+    installed image paths to the filter.
+  - Administrators enumerating process modules or memory with Process Explorer
+    or PowerShell.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [process_access]
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: filter_defender
+      guidance: >
+        Add the exact installed image path of each security, backup or
+        monitoring agent that reads LSASS. Match on the full path, not the file
+        name, so a renamed dumper in a user directory still alerts.
+    - surface: selection_maximum
+      guidance: >
+        Drop the MAXIMUM_ALLOWED selection if an approved agent requests it and
+        cannot be allowlisted by path.
+  negatives:
+    - reason: A process list query with limited information rights only
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Programs\Contoso\contoso.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x1000'
+    - reason: Synchronize and query rights without memory read
+      fields:
+        SourceImage: 'C:\Program Files\Contoso\agent.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x101400'
+    - reason: The service host reading LSASS for a system service
+      fields:
+        SourceImage: 'C:\Windows\System32\svchost.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x1410'
+    - reason: Microsoft Defender scanning LSASS
+      fields:
+        SourceImage: 'C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.25010.11-0\MsMpEng.exe'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        DesiredAccess: '0x1fffff'
+    - reason: Memory read on a process that is not LSASS
+      fields:
+        SourceImage: 'C:\Users\alice\Downloads\tool.exe'
+        TargetImage: 'C:\Windows\System32\notepad.exe'
+        DesiredAccess: '0x1010'

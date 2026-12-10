@@ -1,0 +1,72 @@
+title: SSH Authentication Failure From a Remote Address
+id: 0c973c28-8823-4c37-b052-59517197349a
+status: experimental
+description: >
+  Base rule for the SSH brute-force and password-spray correlations. Matches
+  sshd's own failure lines from Rustinel's Linux authentication log (journald
+  auth and authpriv facilities, v1.12.0): `Failed <method> for ...` (EventID 2)
+  and `Invalid user ... from ...` (EventID 3), the only sshd failure signal when
+  the server accepts public keys alone. Loopback sources are excluded. The PAM
+  failure line that a wrong password also writes (EventID 4) is not counted, so
+  one wrong password counts once, or twice for a nonexistent account.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    EventID:
+      - 2
+      - 3
+    Outcome: failure
+    SourceIp|cidr:
+      - '0.0.0.0/0'
+      - '::/0'
+  filter_loopback:
+    SourceIp|cidr:
+      - '127.0.0.0/8'
+      - '::1/128'
+      - '::ffff:127.0.0.0/104'
+  condition: selection and not filter_loopback
+falsepositives:
+  - Mistyped passwords and clients configured with a stale key or user name.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Fires on every failed login in the SSH brute-force and password-spray
+    atomics, which exercise it through their correlations.
+  tuning:
+    - surface: filter_loopback
+      guidance: >
+        Add the addresses of internal scanners or jump hosts whose failures are
+        expected, so the correlations never count them.
+  negatives:
+    - reason: A successful public-key login
+      fields:
+        EventID: '1'
+        Outcome: success
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+    - reason: A failed login from loopback
+      fields:
+        EventID: '2'
+        Outcome: failure
+        SourceIp: '127.0.0.1'
+        TargetUserName: root
+    - reason: The PAM failure line for the same wrong password
+      fields:
+        EventID: '4'
+        Outcome: failure
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy

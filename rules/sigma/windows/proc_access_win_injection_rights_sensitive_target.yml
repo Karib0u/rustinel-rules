@@ -1,0 +1,97 @@
+title: Injection Rights Requested on a Sensitive Process From a User-Writable Path
+id: feadba55-0a1e-47b4-adfe-658942238d11
+status: experimental
+description: >
+  Detects a program in a user-writable location requesting PROCESS_VM_WRITE
+  (0x20) together with PROCESS_CREATE_THREAD (0x2) on Explorer, Winlogon or a
+  web browser. Those two rights are what classic process injection needs:
+  write a payload, then start a thread on it. Loaders and infostealers inject
+  into these processes to hide or to read browser memory. Requires Rustinel's
+  Windows process-access telemetry (Kernel-Audit-API-Calls), which is off by
+  default: set `windows.etw_process_access = true`. A weak signal on its own:
+  pair it with the remote-thread rules.
+references:
+  - https://attack.mitre.org/techniques/T1055/
+  - https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/field-availability.md#process-access
+author: rustinel-rules
+date: 2026-12-03
+tags:
+  - attack.defense-evasion
+  - attack.privilege-escalation
+  - attack.t1055
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection_target:
+    TargetImage|endswith:
+      - '\explorer.exe'
+      - '\winlogon.exe'
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+  selection_source:
+    SourceImage|contains:
+      - '\Users\'
+      - '\ProgramData\'
+      - '\Windows\Temp\'
+      - '\PerfLogs\'
+  # Bits 0x20 (VM_WRITE) and 0x2 (CREATE_THREAD): both low hex digits have bit 2.
+  selection_rights:
+    DesiredAccess|re: '(?i)^0x[0-9a-f]*[2367abef][2367abef]$'
+  # Per-user browsers manage their own child processes; anchor to their
+  # standard install paths so a dropped binary named chrome.exe still alerts.
+  filter_browser_source:
+    SourceImage|re:
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\google\\chrome\\application\\chrome\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\microsoft\\edge\\application\\msedge\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\mozilla firefox\\firefox\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\bravesoftware\\brave-browser\\application\\brave\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\programs\\opera(?: gx)?\\(?:[0-9.]+\\)?opera\.exe$'
+    TargetImage|endswith:
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+  filter_defender:
+    SourceImage|startswith: 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
+  condition: selection_target and selection_source and selection_rights and not 1 of filter_*
+falsepositives:
+  - Per-user accessibility, screen-reader, input-method or shell-extension tools
+    that hook Explorer or browsers.
+level: medium
+rustinel:
+  roles: [workstation]
+  telemetry: [process_access]
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: filter_browser_source
+      guidance: >
+        Allowlist the exact path of per-user assistive or shell tools that hook
+        these processes. Keep the browser filter limited to browser images.
+  negatives:
+    - reason: A per-user browser managing its own renderer
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Google\Chrome\Application\chrome.exe'
+        TargetImage: 'C:\Users\alice\AppData\Local\Google\Chrome\Application\chrome.exe'
+        DesiredAccess: '0x1fffff'
+    - reason: Read-only access to Explorer from a user application
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Programs\Contoso\contoso.exe'
+        TargetImage: 'C:\Windows\explorer.exe'
+        DesiredAccess: '0x1410'
+    - reason: Write rights without thread creation
+      fields:
+        SourceImage: 'C:\Users\alice\AppData\Local\Programs\Contoso\contoso.exe'
+        TargetImage: 'C:\Windows\explorer.exe'
+        DesiredAccess: '0x1438'
+    - reason: An installed program outside user-writable paths
+      fields:
+        SourceImage: 'C:\Program Files\Contoso\agent.exe'
+        TargetImage: 'C:\Windows\explorer.exe'
+        DesiredAccess: '0x1fffff'
