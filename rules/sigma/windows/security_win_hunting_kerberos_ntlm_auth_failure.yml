@@ -1,0 +1,80 @@
+title: Windows Kerberos or NTLM Credential Validation Failure
+id: 87fc39b5-ff71-4f73-a066-fdf028dd81fb
+status: experimental
+description: >
+  Base rule for the domain-level Kerberos and NTLM brute-force correlation.
+  Matches Kerberos pre-authentication failures (Security event 4771 with status
+  0x18 bad password or 0x6 unknown principal) and failed NTLM credential
+  validations (Security event 4776 with a non-zero error code) for non-machine
+  accounts. Enable Kerberos Authentication Service failure auditing and
+  Credential Validation failure auditing on domain controllers. Rustinel
+  collects 4771 and 4776 through its default Windows Security channel
+  subscription.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4771
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4776
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#audit-policy
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_kerberos:
+    EventID: 4771
+    Status:
+      - '0x18'
+      - '0x6'
+    TargetUserName|re: '\S'
+  selection_ntlm:
+    EventID: 4776
+    TargetUserName|re: '\S'
+  filter_ntlm_success:
+    EventID: 4776
+    Status:
+      - '0x0'
+      - '0x00000000'
+  filter_machine_or_placeholder:
+    TargetUserName|endswith: '$'
+  filter_dash:
+    TargetUserName: '-'
+  condition: (selection_kerberos or (selection_ntlm and not filter_ntlm_success)) and not (filter_machine_or_placeholder or filter_dash)
+falsepositives:
+  - Mistyped passwords and clients retrying stale domain credentials.
+level: informational
+rustinel:
+  roles: [domain_controller, server]
+  telemetry: [security]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Offline replay and unit fixtures exercise 4771 and 4776 failure codes and
+    placeholder exclusions without a domain controller on the hosted runner.
+  tuning:
+    - surface: TargetUserName
+      guidance: >
+        Filter known stale-credential service accounts while investigating
+        them so they do not trip the correlation rule.
+  negatives:
+    - reason: Successful NTLM credential validation
+      fields:
+        EventID: '4776'
+        Status: '0x0'
+        TargetUserName: 'alice'
+        Workstation: 'WKSTN01'
+    - reason: Machine account Kerberos pre-auth failure
+      fields:
+        EventID: '4771'
+        Status: '0x18'
+        TargetUserName: 'WKSTN01$'
+        IpAddress: '198.51.100.20'
+    - reason: Kerberos 4771 for expired ticket rather than bad password
+      fields:
+        EventID: '4771'
+        Status: '0x25'
+        TargetUserName: 'alice'
+        IpAddress: '198.51.100.20'

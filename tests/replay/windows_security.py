@@ -25,6 +25,45 @@ SHADOW = {
 }
 LOCKOUT = {"EventID": "4740", "TargetUserName": "alice"}
 FAILED = {"EventID": "4625", "IpAddress": "192.0.2.10", "TargetUserName": "alice"}
+PTH_TYPE9 = {
+    "EventID": "4624",
+    "LogonType": "9",
+    "LogonProcessName": "seclogo",
+    "AuthenticationPackageName": "Negotiate",
+    "TargetUserName": "alice",
+}
+PTH_NTLMV1 = {
+    "EventID": "4624",
+    "LogonType": "3",
+    "LogonProcessName": "NtLmSsp",
+    "AuthenticationPackageName": "NTLM",
+    "LmPackageName": "NTLM V1",
+    "TargetUserName": "alice",
+}
+RDP_LOGON = {
+    "EventID": "4624",
+    "LogonType": "10",
+    "IpAddress": "198.51.100.20",
+    "TargetUserName": "alice",
+}
+EXPLICIT_CRED = {
+    "EventID": "4648",
+    "ProcessName": r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+    "TargetUserName": "admin",
+    "TargetServerName": "dc01.corp.example",
+}
+KRB_FAIL = {
+    "EventID": "4771",
+    "Status": "0x18",
+    "TargetUserName": "alice",
+    "IpAddress": "198.51.100.20",
+}
+NTLM_FAIL = {
+    "EventID": "4776",
+    "Status": "0xc000006a",
+    "TargetUserName": "alice",
+    "Workstation": "WKSTN01",
+}
 
 # Advanced rule negatives are also read from rustinel.negatives by both checks.
 SECURITY_CASES = {
@@ -69,6 +108,45 @@ SECURITY_CASES = {
             )
         ],
     ],
+    "security_win_pass_the_hash_logon": [
+        (PTH_TYPE9, True),
+        (PTH_NTLMV1, True),
+        (PTH_TYPE9 | {"LogonProcessName": "User32"}, False),
+        (PTH_NTLMV1 | {"LmPackageName": "NTLM V2"}, False),
+        (PTH_NTLMV1 | {"TargetUserName": "ANONYMOUS LOGON"}, False),
+        (PTH_NTLMV1 | {"TargetUserName": "SRV01$"}, False),
+        (PTH_TYPE9 | {"EventID": "4625"}, False),
+    ],
+    "security_win_hunting_rdp_remote_logon": [
+        (RDP_LOGON, True),
+        (RDP_LOGON | {"IpAddress": "2001:db8::20"}, True),
+        (RDP_LOGON | {"LogonType": "2"}, False),
+        (RDP_LOGON | {"IpAddress": "127.0.0.1"}, False),
+        (RDP_LOGON | {"IpAddress": "::1"}, False),
+        (RDP_LOGON | {"IpAddress": "-"}, False),
+        (RDP_LOGON | {"EventID": "4625"}, False),
+    ],
+    "security_win_hunting_explicit_cred_script_host": [
+        (EXPLICIT_CRED, True),
+        (EXPLICIT_CRED | {"ProcessName": r"C:\Program Files\PowerShell\7\pwsh.exe"}, True),
+        (EXPLICIT_CRED | {"ProcessName": r"C:\Windows\System32\wscript.exe"}, True),
+        (EXPLICIT_CRED | {"ProcessName": r"C:\Windows\System32\rundll32.exe"}, True),
+        (EXPLICIT_CRED | {"ProcessName": r"C:\Windows\System32\winlogon.exe"}, False),
+        (EXPLICIT_CRED | {"TargetUserName": "WKSTN01$"}, False),
+        (EXPLICIT_CRED | {"EventID": "4624"}, False),
+    ],
+    "security_win_hunting_kerberos_ntlm_auth_failure": [
+        (KRB_FAIL, True),
+        (KRB_FAIL | {"Status": "0x6"}, True),
+        (NTLM_FAIL, True),
+        (NTLM_FAIL | {"Status": "0x0"}, False),
+        (NTLM_FAIL | {"Status": "0x00000000"}, False),
+        (KRB_FAIL | {"Status": "0x25"}, False),
+        (KRB_FAIL | {"TargetUserName": "SRV01$"}, False),
+        (NTLM_FAIL | {"TargetUserName": "-"}, False),
+        (without(KRB_FAIL, "TargetUserName"), False),
+        (KRB_FAIL | {"EventID": "4768"}, False),
+    ],
 }
 
 LOCKOUT_CASES = [
@@ -89,6 +167,48 @@ SPRAY_CASES = [
     ("tenth failure after five minutes", [*USERS[:9], (301, USERS[9])], 0),
     ("tenth event is a successful logon", [*USERS[:9], USERS[9] | {"EventID": "4624"}], 0),
     ("tenth event has a placeholder username", [*USERS[:9], USERS[9] | {"TargetUserName": "-"}], 0),
+]
+
+BRUTE_SOURCE_CASES = [
+    ("ten failures from one IP in five minutes", [(i * 29, FAILED) for i in range(10)], 1),
+    ("nine failures from one IP", [FAILED] * 9, 0),
+    (
+        "ten failures split across two IPs",
+        [FAILED] * 5 + [FAILED | {"IpAddress": "192.0.2.20"}] * 5,
+        0,
+    ),
+    ("tenth failure after five minutes", [(i * 34, FAILED) for i in range(10)], 0),
+]
+
+BRUTE_ACCOUNT_CASES = [
+    (
+        "ten failures for one account across different IPs",
+        [(i * 29, FAILED | {"IpAddress": f"192.0.2.{10 + i}"}) for i in range(10)],
+        1,
+    ),
+    ("nine failures for one account", [FAILED] * 9, 0),
+    (
+        "ten failures split across two accounts",
+        [FAILED] * 5 + [FAILED | {"TargetUserName": "bob"}] * 5,
+        0,
+    ),
+    ("tenth failure after five minutes", [(i * 34, FAILED) for i in range(10)], 0),
+]
+
+KRB_NTLM_BURST_CASES = [
+    (
+        "ten mixed 4771 and 4776 failures for one account",
+        [(i * 29, KRB_FAIL if i % 2 == 0 else NTLM_FAIL) for i in range(10)],
+        1,
+    ),
+    ("nine 4771 failures", [KRB_FAIL] * 9, 0),
+    ("ten 4776 successes stay quiet", [NTLM_FAIL | {"Status": "0x0"}] * 10, 0),
+    (
+        "ten failures split across two accounts",
+        [KRB_FAIL] * 5 + [NTLM_FAIL | {"TargetUserName": "bob"}] * 5,
+        0,
+    ),
+    ("tenth failure after five minutes", [(i * 34, KRB_FAIL) for i in range(10)], 0),
 ]
 
 
@@ -112,6 +232,9 @@ def main():
         check_cases(engine, artifact, cases)
     check_cases(engine, rules["security_win_account_lockout_burst"], LOCKOUT_CASES)
     check_cases(engine, rules["security_win_password_spray_burst"], SPRAY_CASES)
+    check_cases(engine, rules["security_win_bruteforce_source_burst"], BRUTE_SOURCE_CASES)
+    check_cases(engine, rules["security_win_bruteforce_account_burst"], BRUTE_ACCOUNT_CASES)
+    check_cases(engine, rules["security_win_kerberos_ntlm_bruteforce_burst"], KRB_NTLM_BURST_CASES)
 
 
 if __name__ == "__main__":

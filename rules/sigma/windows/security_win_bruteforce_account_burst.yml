@@ -1,0 +1,51 @@
+title: Windows Logon Brute-Force Burst Against a Single Account
+id: 2dac89be-96fb-4d9d-8581-ccc4792edc3b
+status: experimental
+description: >
+  Detects at least ten failed Windows logons (Security event 4625) targeting
+  the same username within five minutes, even when attempts are distributed
+  across multiple source IP addresses. Enable Logon failure auditing on the
+  receiving Windows host. Rustinel collects 4625 through its default Windows
+  Security channel subscription.
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#audit-policy
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - 3d1c7c39-da9e-495d-bfcd-8000f4861411
+  group-by:
+    - TargetUserName
+  timespan: 5m
+  condition:
+    gte: 10
+falsepositives:
+  - A service account or user workstation looping with an expired password.
+level: medium
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Offline replay and unit fixtures cover the per-account threshold, window
+    and multi-source aggregation without generating repeated failed logons on a
+    hosted Windows runner.
+  tuning:
+    - surface: condition
+      guidance: >
+        Raise the threshold or filter noisy service accounts while stale
+        credentials are being rotated.
+  negatives:
+    - reason: Nine failed logons against one account, one below the threshold
+      fields:
+        EventID: '4625'
+        IpAddress: '198.51.100.20'
+        TargetUserName: 'alice'
+        count: 9
