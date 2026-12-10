@@ -29,21 +29,17 @@ detection:
   # PROCESS_VM_READ is bit 0x10: the second-to-last hex digit is odd.
   selection_vm_read:
     DesiredAccess|re: '(?i)^0x[0-9a-f]*[13579bdf][0-9a-f]$'
-  # MAXIMUM_ALLOWED (0x2000000) asks for every right the caller can get.
+  # MAXIMUM_ALLOWED (0x2000000), GENERIC_ALL (0x10000000) or GENERIC_READ (0x80000000).
   selection_maximum:
-    DesiredAccess|re: '(?i)^0x[0-9a-f]*[2367abef][0-9a-f]{6}$'
+    DesiredAccess|re:
+      - '(?i)^0x[0-9a-f]*[2367abef][0-9a-f]{6}$'
+      - '(?i)^0x[135789abcdef][0-9a-f]{7}$'
+  # Anchor to the system drive root so a lookalike \Windows\System32\ subtree
+  # under a user-writable directory cannot bypass the exclusion.
   filter_system:
-    SourceImage|endswith:
-      - '\Windows\System32\csrss.exe'
-      - '\Windows\System32\wininit.exe'
-      - '\Windows\System32\services.exe'
-      - '\Windows\System32\svchost.exe'
-      - '\Windows\System32\lsass.exe'
-      - '\Windows\System32\wbem\WmiPrvSE.exe'
-      - '\Windows\System32\Taskmgr.exe'
-      - '\Windows\System32\MRT.exe'
-      - '\Windows\System32\WerFault.exe'
-      - '\Windows\System32\WerFaultSecure.exe'
+    SourceImage|re:
+      - '(?i)^[a-z]:\\windows\\system32\\(csrss|wininit|services|svchost|lsass|taskmgr|mrt|werfault|werfaultsecure)\.exe$'
+      - '(?i)^[a-z]:\\windows\\system32\\wbem\\wmiprvse\.exe$'
   filter_defender:
     SourceImage|startswith:
       - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'

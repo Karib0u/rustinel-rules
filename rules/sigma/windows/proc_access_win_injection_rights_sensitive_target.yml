@@ -42,9 +42,16 @@ detection:
   # Bits 0x20 (VM_WRITE) and 0x2 (CREATE_THREAD): both low hex digits have bit 2.
   selection_rights:
     DesiredAccess|re: '(?i)^0x[0-9a-f]*[2367abef][2367abef]$'
-  # Per-user browsers manage their own child processes.
+  # Per-user browsers manage their own child processes; anchor to their
+  # standard install paths so a dropped binary named chrome.exe still alerts.
   filter_browser_source:
-    SourceImage|endswith:
+    SourceImage|re:
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\google\\chrome\\application\\chrome\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\microsoft\\edge\\application\\msedge\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\mozilla firefox\\firefox\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\bravesoftware\\brave-browser\\application\\brave\.exe$'
+      - '(?i)^[a-z]:\\users\\[^\\]+\\appdata\\local\\programs\\opera(?: gx)?\\(?:[0-9.]+\\)?opera\.exe$'
+    TargetImage|endswith:
       - '\chrome.exe'
       - '\msedge.exe'
       - '\firefox.exe'

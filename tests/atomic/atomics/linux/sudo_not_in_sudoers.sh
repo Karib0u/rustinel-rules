@@ -20,9 +20,9 @@ if [ -z "$SUDO" ]; then
 fi
 USER_NAME=rustinel-atomic-nosudo
 PASSWORD=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+trap 'userdel "$USER_NAME" >/dev/null 2>&1 || true' EXIT
 id "$USER_NAME" >/dev/null 2>&1 || useradd --no-create-home --shell /usr/sbin/nologin "$USER_NAME"
 printf '%s:%s\n' "$USER_NAME" "$PASSWORD" | chpasswd
 printf '%s\n' "$PASSWORD" | runuser -u "$USER_NAME" -- "$SUDO" -S -k -p '' true >/dev/null 2>&1 || true
 sleep 2
-userdel "$USER_NAME" >/dev/null 2>&1 || true
 exit 0

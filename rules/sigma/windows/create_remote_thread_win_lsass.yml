@@ -24,12 +24,11 @@ logsource:
 detection:
   selection:
     TargetImage|endswith: '\lsass.exe'
+  # Anchor to the system drive root so a lookalike \Windows\System32\ subtree
+  # under a user-writable directory cannot bypass the exclusion.
   filter_system:
-    SourceImage|endswith:
-      - '\Windows\System32\wininit.exe'
-      - '\Windows\System32\csrss.exe'
-      - '\Windows\System32\WerFault.exe'
-      - '\Windows\System32\WerFaultSecure.exe'
+    SourceImage|re:
+      - '(?i)^[a-z]:\\windows\\system32\\(wininit|csrss|werfault|werfaultsecure)\.exe$'
   # The creator of a new process starts its initial thread.
   filter_initial_thread:
     TargetParentProcessId|fieldref: SourceProcessId
