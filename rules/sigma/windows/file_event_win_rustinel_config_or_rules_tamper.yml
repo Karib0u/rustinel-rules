@@ -1,0 +1,59 @@
+title: Rustinel Configuration or Rules Directory Modified by Unexpected Process (Windows)
+id: 1f3c2a7f-3aa6-4f52-966c-b2dd9d148884
+status: experimental
+description: >
+  Detects writes to Rustinel's managed Windows configuration
+  (`C:\ProgramData\Rustinel\config.toml`) or managed rules tree
+  (`C:\ProgramData\Rustinel\rules\`) by a process other than the installed
+  Rustinel binary (`C:\Program Files\Rustinel\rustinel.exe`). Attackers with
+  local administrator rights can weaken collectors, disable active response or
+  remove detection rules to operate silently.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/operations.md
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_target:
+    TargetFilename|contains:
+      - '\ProgramData\Rustinel\config.toml'
+      - '\ProgramData\Rustinel\rules\'
+  # Full trusted path only: a dropped binary named rustinel.exe in a writable
+  # folder must still alert.
+  filter_rustinel:
+    Image|re: '(?i)^[a-z]:\\program files\\rustinel\\rustinel\.exe$'
+  condition: selection_target and not filter_rustinel
+falsepositives:
+  - Configuration-management agents (SCCM, Intune, Ansible) pushing updated
+    Rustinel configs or custom rules; allowlist their exact installed paths.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [file_event]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: filter_rustinel
+      guidance: >
+        Add the anchored full executable path of approved configuration
+        management tools that deploy `config.toml` or custom rules. Never
+        filter by filename alone.
+  negatives:
+    - reason: Installed Rustinel binary updating its managed rules pack
+      fields:
+        Image: 'C:\Program Files\Rustinel\rustinel.exe'
+        TargetFilename: 'C:\ProgramData\Rustinel\rules\sigma\windows\rule.yml'
+    - reason: Installed Rustinel binary writing its managed config
+      fields:
+        Image: 'C:\Program Files\Rustinel\rustinel.exe'
+        TargetFilename: 'C:\ProgramData\Rustinel\config.toml'
+    - reason: Writing an unrelated file under ProgramData
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetFilename: 'C:\ProgramData\Contoso\config.toml'

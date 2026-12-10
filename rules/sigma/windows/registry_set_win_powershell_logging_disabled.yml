@@ -1,0 +1,66 @@
+title: PowerShell Script Block or Module Logging Disabled via Registry
+id: decfef75-6c4c-4745-931a-7ea63d930e39
+status: experimental
+description: >
+  Detects a registry write setting EnableScriptBlockLogging,
+  EnableScriptBlockInvocationLogging or EnableModuleLogging to 0 under the
+  Windows PowerShell or PowerShell 7 (PowerShellCore) policy keys. Attackers
+  disable PowerShell telemetry through policy keys before running offensive
+  scripts to blind 4103 and 4104 logging. Complements the wevtutil and logman
+  blinding rules.
+references:
+  - https://attack.mitre.org/techniques/T1562/002/
+  - https://attack.mitre.org/techniques/T1562/006/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/windows-logging.md#powershell-script-block-logging
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.defense-evasion
+  - attack.t1562.002
+  - attack.t1562.006
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection_path:
+    TargetObject|endswith:
+      - '\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging'
+      - '\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockInvocationLogging'
+      - '\Policies\Microsoft\Windows\PowerShell\ModuleLogging\EnableModuleLogging'
+      - '\Policies\Microsoft\PowerShellCore\ScriptBlockLogging\EnableScriptBlockLogging'
+      - '\Policies\Microsoft\PowerShellCore\ScriptBlockLogging\EnableScriptBlockInvocationLogging'
+      - '\Policies\Microsoft\PowerShellCore\ModuleLogging\EnableModuleLogging'
+  selection_disabled:
+    Details: 'DWORD (0x00000000)'
+  condition: selection_path and selection_disabled
+falsepositives:
+  - Group Policy changes that intentionally turn off PowerShell logging in a
+    staging or lab OU.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [registry_set]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: Image
+      guidance: >
+        If Group Policy refresh (`svchost.exe` gpsvc) intentionally sets a
+        logging key to 0 on specific non-production hosts, scope the exclusion
+        by host role rather than allowlisting `svchost.exe` globally.
+  negatives:
+    - reason: Enabling PowerShell ScriptBlock logging
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging\EnableScriptBlockLogging'
+        Details: 'DWORD (0x00000001)'
+    - reason: Enabling PowerShell 7 module logging
+      fields:
+        Image: 'C:\Program Files\PowerShell\7\pwsh.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\PowerShellCore\ModuleLogging\EnableModuleLogging'
+        Details: 'DWORD (0x00000001)'
+    - reason: Disabling an unrelated policy value
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU\NoAutoUpdate'
+        Details: 'DWORD (0x00000000)'

@@ -1,0 +1,76 @@
+title: Linux eBPF Sensor Unload or Rustinel Service Tampering
+id: 67939867-7f50-4c9c-a51f-143ffdcc3c69
+status: experimental
+description: >
+  Detects attempts to blind Linux eBPF telemetry using `bpftool` (`detach` or
+  `unload`) or to stop, disable, mask, uninstall or kill the Rustinel agent
+  (`systemctl`, `pkill`, `killall`, or `rustinel service stop|uninstall`).
+  Attackers with root privileges target the sensor or its eBPF programs before
+  staging persistence or lateral movement.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/operations.md#manage-the-service
+author: rustinel-rules
+date: 2026-12-10
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_bpftool:
+    Image|endswith: '/bpftool'
+    CommandLine|contains:
+      - 'detach'
+      - 'unload'
+  selection_systemctl_action:
+    Image|endswith: '/systemctl'
+    CommandLine|contains:
+      - 'stop'
+      - 'disable'
+      - 'mask'
+  selection_target:
+    CommandLine|contains: 'rustinel'
+  selection_kill:
+    Image|endswith:
+      - '/pkill'
+      - '/killall'
+    CommandLine|contains: 'rustinel'
+  selection_cli:
+    Image|endswith: '/rustinel'
+    CommandLine|contains:
+      - 'service stop'
+      - 'service uninstall'
+  condition: selection_bpftool or (selection_systemctl_action and selection_target) or selection_kill or selection_cli
+falsepositives:
+  - Planned Rustinel upgrades or kernel/eBPF diagnostics performed by
+    administrators.
+level: high
+rustinel:
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude approved automation or package-upgrade runners that restart or
+        stop Rustinel during maintenance windows.
+  negatives:
+    - reason: Inspecting loaded eBPF programs read-only
+      fields:
+        Image: '/usr/sbin/bpftool'
+        CommandLine: 'bpftool prog list'
+    - reason: Checking Rustinel systemd service status
+      fields:
+        Image: '/usr/bin/systemctl'
+        CommandLine: 'systemctl status rustinel'
+    - reason: Starting the Rustinel service
+      fields:
+        Image: '/usr/bin/systemctl'
+        CommandLine: 'systemctl start rustinel'
+    - reason: Stopping an unrelated service
+      fields:
+        Image: '/usr/bin/systemctl'
+        CommandLine: 'systemctl stop nginx'

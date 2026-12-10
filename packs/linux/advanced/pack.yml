@@ -114,6 +114,9 @@ rules:
           - afab4907-4036-4a90-b7c2-5a14780c8e46   # SSH Brute Force From a Single Address
           - 2208ec48-7a5f-4ab2-aaf8-0632a4d34f10   # SSH Password Spray or User Enumeration From a Single Address
           - b8584e26-8113-49fe-8edb-cf51379f2295   # Sudo Refused for a User Not in Sudoers
+          - 15cb5c1c-6efa-4efd-824d-55d00e267e99   # Root Shell Spawned Through a Sudo-Allowed GTFOBins Binary
+          - 67939867-7f50-4c9c-a51f-143ffdcc3c69   # Linux eBPF Sensor Unload or Rustinel Service Tampering
+          - ab0bf2b9-a0a2-4bd7-ab5f-33e930ad3b58   # Rustinel Configuration, Rules or Service File Modified by Unexpected Process (Linux)
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

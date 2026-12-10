@@ -22,6 +22,7 @@ attack_coverage:
   - T1003.003
   - T1003.006
   - T1014
+  - T1021.001
   - T1021.002
   - T1021.006
   - T1027
@@ -45,12 +46,14 @@ attack_coverage:
   - T1070.004
   - T1070.006
   - T1071.004
+  - T1078
   - T1090
   - T1090.001
   - T1098
   - T1102
   - T1105
   - T1110
+  - T1110.001
   - T1110.003
   - T1127.001
   - T1134
@@ -62,8 +65,10 @@ attack_coverage:
   - T1137.001
   - T1137.006
   - T1140
+  - T1189
   - T1190
   - T1197
+  - T1204.002
   - T1204.004
   - T1218
   - T1218.004
@@ -92,6 +97,8 @@ attack_coverage:
   - T1547.005
   - T1547.006
   - T1548.002
+  - T1550
+  - T1550.002
   - T1556
   - T1556.002
   - T1558.003
@@ -135,5 +142,11 @@ rules:
           - fc961eef-9d89-4b01-a1ed-4ac6b8013d97   # Remote Management Tool Launched from a Staging Path (Windows) (sigma)
           - f012555a-00ca-4849-a002-ae3de81d8903   # PowerShell PSReadLine Console History File Deleted
           - feadba55-0a1e-47b4-adfe-658942238d11   # Injection Rights Requested on a Sensitive Process From a User-Writable Path
+          - c2bc2f9a-e944-464f-bbab-5fa6af1c183a   # Remote Desktop Logon From a Remote IP Address
+          - 3eb89fee-c212-440e-b934-f1d80bc3b0b7   # Explicit-Credential Logon From a Script Host or LOLBin
+          - f7960712-c35b-49ca-bf1c-e8b9f04577ba   # Windows Logon Brute-Force Burst From a Single IP Address
+          - 2dac89be-96fb-4d9d-8581-ccc4792edc3b   # Windows Logon Brute-Force Burst Against a Single Account
+          - 87fc39b5-ff71-4f73-a066-fdf028dd81fb   # Windows Kerberos or NTLM Credential Validation Failure
+          - a75a8646-5e33-4d9e-8c8a-d61c63053e41   # Windows Kerberos or NTLM Brute-Force Burst Against an Account
         ioc:
           - ioc-lolrmm-relay-domains
