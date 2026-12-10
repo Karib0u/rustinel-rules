@@ -83,6 +83,19 @@ CASES = {
             0,
         ),
         ("sc stop Spooler", [{"Image": WIN_SC, "CommandLine": "sc.exe stop Spooler"}], 0),
+        (
+            "sc.exe located under a directory naming rustinel stopping another service",
+            [
+                {
+                    "Image": r"C:\Users\runner\AppData\Local\Temp\rustinel-scstop-atomic\sc.exe",
+                    "CommandLine": (
+                        r"C:\Users\runner\AppData\Local\Temp\rustinel-scstop-atomic\sc.exe "
+                        r"/c echo stop Sysmon"
+                    ),
+                }
+            ],
+            0,
+        ),
     ],
     "file_event_win_rustinel_config_or_rules_tamper": [
         (
@@ -160,6 +173,18 @@ CASES = {
         (
             "systemctl stop nginx",
             [{"Image": "/usr/bin/systemctl", "CommandLine": "systemctl stop nginx"}],
+            0,
+        ),
+        (
+            "systemctl located under a directory naming rustinel stopping auditd",
+            [
+                {
+                    "Image": "/opt/rustinel_atomic_systemctl.d/systemctl",
+                    "CommandLine": (
+                        "/opt/rustinel_atomic_systemctl.d/systemctl -c 'sleep 1; :' stop auditd"
+                    ),
+                }
+            ],
             0,
         ),
     ],

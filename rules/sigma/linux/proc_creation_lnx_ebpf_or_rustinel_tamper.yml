@@ -30,13 +30,15 @@ detection:
       - 'stop'
       - 'disable'
       - 'mask'
+  # Match rustinel as a standalone argument token, not as part of a directory
+  # path in argv[0] (e.g. /opt/rustinel_.../systemctl stop auditd).
   selection_target:
-    CommandLine|contains: 'rustinel'
+    CommandLine|re: '(?i)\s["'']?rustinel(?:\.service)?(?:["'']?(?:\s|$))'
   selection_kill:
     Image|endswith:
       - '/pkill'
       - '/killall'
-    CommandLine|contains: 'rustinel'
+    CommandLine|re: '(?i)\s["'']?rustinel(?:\.service)?(?:["'']?(?:\s|$))'
   selection_cli:
     Image|endswith: '/rustinel'
     CommandLine|contains:

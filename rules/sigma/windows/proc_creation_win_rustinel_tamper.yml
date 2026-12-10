@@ -38,11 +38,13 @@ detection:
       - 'Set-Service'
       - 'Stop-Process'
       - 'Remove-Service'
+  # Match rustinel as a standalone argument token, not as part of a directory
+  # path in argv[0] (e.g. a binary located under a folder containing "rustinel").
   selection_target:
-    CommandLine|contains: 'rustinel'
+    CommandLine|re: '(?i)\s["'']?rustinel(?:\.exe)?(?:["'']?(?:\s|$))'
   selection_taskkill:
     Image|endswith: '\taskkill.exe'
-    CommandLine|contains: 'rustinel'
+    CommandLine|re: '(?i)\s["'']?rustinel(?:\.exe)?(?:["'']?(?:\s|$))'
   selection_cli:
     Image|endswith: '\rustinel.exe'
     CommandLine|contains:
