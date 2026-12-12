@@ -1,6 +1,6 @@
 title: macOS Reverse Shell via /dev/tcp
 id: be06a6b0-fa9f-4df4-9d4a-9f8794037508
-status: experimental
+status: stable
 description: >
   Detects shell command lines that wire a shell stream to the /dev/tcp
   pseudo-device, the classic interactive reverse shell. /dev/tcp is handled by
@@ -46,3 +46,17 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: CommandLine
+      guidance: >
+        Exclude specific internal health-check scripts only if they open
+        `/dev/tcp` with interactive stream redirection.
+  negatives:
+    - reason: Simple /dev/tcp port connectivity check without shell redirection
+      fields:
+        Image: '/bin/bash'
+        CommandLine: 'bash -c "echo > /dev/tcp/10.0.0.1/443"'
+    - reason: Ordinary interactive bash session
+      fields:
+        Image: '/bin/bash'
+        CommandLine: 'bash -l'
