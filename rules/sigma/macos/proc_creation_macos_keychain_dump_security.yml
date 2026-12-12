@@ -1,6 +1,6 @@
 title: Keychain Credential Dump via security
 id: 7a1c2e3f-4b5d-4e6f-8a90-1b2c3d4e5f01
-status: experimental
+status: test
 description: >
   Detects use of the macOS `security` command-line tool to dump the keychain or
   print stored browser/keychain passwords. Infostealers use this to harvest
@@ -50,3 +50,18 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: CommandLine
+      guidance: >
+        Filter approved developer helpers or CI scripts that query a specific
+        non-browser keychain item, keeping `dump-keychain` and browser Safe
+        Storage lookups enabled.
+  negatives:
+    - reason: Listing configured keychains without extracting secrets
+      fields:
+        Image: '/usr/bin/security'
+        CommandLine: 'security list-keychains'
+    - reason: Finding a generic developer token without printing a browser or login keychain secret
+      fields:
+        Image: '/usr/bin/security'
+        CommandLine: 'security find-generic-password -s com.example.cli -a alice'

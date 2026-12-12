@@ -5,8 +5,7 @@ description: >
     download cradles, account creation, admin-group and hidden-account changes,
     quarantine-attribute removal, privileged osascript shells and unsigned
     execution from staging paths. More false positives may occur — notably from application installers —
-    so tune per environment before relying on by default. Experimental and
-    post-v1; disabled by default.
+    so tune per environment before relying on by default.
 os: macos
 level: advanced
 pack_schema_version: 2

@@ -45,7 +45,6 @@ See [Manage rule packs](https://docs.rustinel.io/rule-packs/) for updates and ma
 
 Packs are cumulative: Advanced includes Essential, and Hunting includes Advanced.
 Install one pack per endpoint.
-macOS packs are experimental.
 The tooling also supports typed IOC sets; current packs contain no IOC indicators.
 
 Content is versioned independently from the engine.
