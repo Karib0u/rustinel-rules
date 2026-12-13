@@ -3,15 +3,14 @@ id: macos-essential
 description: >
     Low-noise, high-confidence macOS detections for Rustinel, focused on the
     dominant macOS threats: infostealers, keychain theft and Gatekeeper bypass.
-    Experimental and post-v1 — macOS packs are not yet
-    production-ready, so this pack is disabled by default.
+    Safe default pack.
 os: macos
 level: essential
 pack_schema_version: 2
 requires_rustinel: ">=1.1.0"
-default: false
+default: true
 expected_false_positive_level: low
-status: experimental
+status: test
 license: DRL-1.1
 extends: []
 attack_coverage:

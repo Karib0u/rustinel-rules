@@ -1,6 +1,6 @@
 title: Gatekeeper Globally Disabled via spctl
 id: 5c3e4051-6d7f-4082-8c92-3d4e5f601203
-status: experimental
+status: stable
 description: >
   Detects `spctl --master-disable` or `--global-disable`, which turns off
   Gatekeeper assessment for the whole system so unsigned or freshly downloaded
@@ -38,3 +38,18 @@ rustinel:
     - process_creation
   expected_false_positive_level: low
   test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: >
+        Exclude dedicated lab provisioning workflows only on isolated test
+        hosts; global Gatekeeper disablement should never occur on production
+        endpoints.
+  negatives:
+    - reason: Querying Gatekeeper status without disabling protection
+      fields:
+        Image: '/usr/sbin/spctl'
+        CommandLine: 'spctl --status'
+    - reason: Assessing an individual application bundle with spctl
+      fields:
+        Image: '/usr/sbin/spctl'
+        CommandLine: 'spctl --assess --type execute /Applications/Safari.app'
