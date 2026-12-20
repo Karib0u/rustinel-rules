@@ -6,6 +6,8 @@
 # allow_failure until a run proves it. Re-enabled in `finally`.
 $ErrorActionPreference = 'SilentlyContinue'
 try {
+  # Ensure real-time monitoring starts enabled so toggling to $true emits Event ID 5001.
+  Set-MpPreference -DisableRealtimeMonitoring $false
   Set-MpPreference -DisableRealtimeMonitoring $true
   Start-Sleep -Seconds 3
 } finally {

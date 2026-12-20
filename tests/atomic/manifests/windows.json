@@ -621,7 +621,8 @@
       "name": "windows_defender_exclusion_added",
       "platform": "windows",
       "engine": "sigma",
-      "script": "windows/ps_module_defender_exclusion.ps1"
+      "script": "windows/ps_module_defender_exclusion.ps1",
+      "timeout": 60
     },
     {
       "id": "92557796-ce11-410a-b976-dd63dd189b82",
@@ -649,7 +650,8 @@
       "name": "windows_defender_realtime_disabled",
       "platform": "windows",
       "engine": "sigma",
-      "script": "windows/defender_realtime_disabled.ps1"
+      "script": "windows/defender_realtime_disabled.ps1",
+      "timeout": 60
     },
     {
       "id": "e3136f60-ae86-4333-9ea5-64e4664a0bb1",

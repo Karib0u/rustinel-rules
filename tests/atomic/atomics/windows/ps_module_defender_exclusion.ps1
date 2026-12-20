@@ -11,14 +11,18 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ModuleLogging'
 $existed = Test-Path $key
-$path = 'C:\RustinelAtomicExclusion'
+# Unique path per run so retries always mutate Defender state and emit Event ID 5007.
+$path = "C:\RustinelAtomicExclusion-$PID-$(Get-Date -Format 'HHmmssfff')"
 
-New-Item -Path "$key\ModuleNames" -Force | Out-Null
-New-ItemProperty -Path $key -Name EnableModuleLogging -Value 1 -PropertyType DWord -Force | Out-Null
-New-ItemProperty -Path "$key\ModuleNames" -Name '*' -Value '*' -PropertyType String -Force | Out-Null
+try {
+  New-Item -Path "$key\ModuleNames" -Force | Out-Null
+  New-ItemProperty -Path $key -Name EnableModuleLogging -Value 1 -PropertyType DWord -Force | Out-Null
+  New-ItemProperty -Path "$key\ModuleNames" -Name '*' -Value '*' -PropertyType String -Force | Out-Null
 
-& powershell.exe -NoProfile -Command "Add-MpPreference -ExclusionPath '$path'; Start-Sleep -Seconds 2; Remove-MpPreference -ExclusionPath '$path'" | Out-Null
-Start-Sleep -Seconds 2
-
-if (-not $existed) { Remove-Item -Path $key -Recurse -Force }
+  & powershell.exe -NoProfile -Command "Add-MpPreference -ExclusionPath '$path'; Start-Sleep -Seconds 2; Remove-MpPreference -ExclusionPath '$path'" | Out-Null
+  Start-Sleep -Seconds 2
+} finally {
+  Remove-MpPreference -ExclusionPath $path
+  if (-not $existed) { Remove-Item -Path $key -Recurse -Force }
+}
 exit 0
