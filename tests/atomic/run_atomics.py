@@ -795,7 +795,8 @@ def main() -> int:
             snap = snapshot_alerts(logs_dir)
             found, rc, out = None, None, ""
             seen_alerts: list[str] = []
-            deadline = time.time() + args.timeout
+            test_timeout = int(t.get("timeout", args.timeout))
+            deadline = time.time() + test_timeout
             next_action = 0.0
             while time.time() < deadline and not found:
                 if time.time() >= next_action:
