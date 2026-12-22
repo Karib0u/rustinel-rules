@@ -1,0 +1,49 @@
+title: Burst of Distinct Shell Commands From One Server Process (Windows)
+id: a294f3be-274a-403a-a745-183ebe6af591
+status: experimental
+description: >
+  Detects at least ten different shell command lines started by the same server image
+  in five minutes. Automated operators work through a web shell far faster than a
+  person typing. Microsoft recommends the same five-minute hunt for ARTEX activity.
+  The speed suggests automation but does not identify the tool.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.execution
+  - attack.t1059
+generate: true
+correlation:
+  type: value_count
+  rules:
+    - 157ffa4c-89d0-4b92-9119-66ca256eea60
+  group-by:
+    - ParentImage
+  timespan: 5m
+  condition:
+    field: CommandLine
+    gte: 10
+falsepositives:
+  - Applications that shell out per request with changing arguments, such as image or PDF conversion.
+level: high
+rustinel:
+  # v1.10.0 skips events missing a group key field instead of grouping them together.
+  min_engine: '1.10.0'
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: Replayed on the pinned engine only. A live Windows atomic is still to be written.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise the count above the normal five-minute rate of an application that shells out.
+  negatives:
+    - reason: one health check command repeated many times
+      fields:
+        Image: 'C:\Windows\System32\cmd.exe'
+        CommandLine: 'cmd.exe /c C:\app\healthcheck.cmd'
+        ParentImage: 'C:\Windows\System32\inetsrv\w3wp.exe'
+        count: 30

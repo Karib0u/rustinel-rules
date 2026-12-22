@@ -1,0 +1,39 @@
+{
+  "tests": [
+    {
+      "id": "882baeaf-a0b5-4174-93de-10ac932900be",
+      "name": "linux_memfd_fileless_execution",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/memfd_fileless_execution.sh"
+    },
+    {
+      "id": "c908a9ea-d424-415b-acc5-5b9ec3c26628",
+      "name": "linux_unlinked_binary_execution",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/unlinked_binary_execution.sh"
+    },
+    {
+      "id": "776dce23-abe1-4568-8c2a-2042cfa7dbb0",
+      "name": "linux_webserver_tree_suid_exec",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webserver_tree_suid_exec.sh"
+    },
+    {
+      "id": "21386c04-ea97-42bf-8402-9ed2f512569b",
+      "name": "linux_webserver_staging_exec",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webserver_staging_exec.sh"
+    },
+    {
+      "id": "977ec650-622c-48b9-a300-650bf296b674",
+      "name": "linux_service_interactive_pty",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/service_interactive_pty.sh"
+    }
+  ]
+}

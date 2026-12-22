@@ -1,0 +1,48 @@
+title: Burst of Distinct Shell Commands From One Server Process (Linux)
+id: fa9b4f19-2aa6-4123-aae2-2c78a8a7ac64
+status: experimental
+description: >
+  Detects at least ten different shell command lines started by the same server image
+  in five minutes. Automated operators work through a web shell far faster than a
+  person typing. Microsoft recommends the same five-minute hunt for ARTEX activity.
+  The speed suggests automation but does not identify the tool.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.execution
+  - attack.t1059
+generate: true
+correlation:
+  type: value_count
+  rules:
+    - 8fd4d1d9-38cf-4704-8009-00e41a009c98
+  group-by:
+    - ParentImage
+  timespan: 5m
+  condition:
+    field: CommandLine
+    gte: 10
+falsepositives:
+  - Applications that shell out per request with changing arguments, such as image or PDF conversion.
+level: high
+rustinel:
+  # v1.10.0 skips events missing a group key field instead of grouping them together.
+  min_engine: '1.10.0'
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: condition.gte
+      guidance: Raise the count above the normal five-minute rate of an application that shells out.
+  negatives:
+    - reason: one health check command repeated many times
+      fields:
+        Image: '/usr/bin/sh'
+        CommandLine: 'sh -c /opt/app/healthcheck.sh'
+        ParentImage: '/usr/sbin/php-fpm8.2'
+        count: 30

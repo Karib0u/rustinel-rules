@@ -7,7 +7,7 @@ description: >
 os: linux
 level: advanced
 pack_schema_version: 2
-requires_rustinel: ">=1.12.0"
+requires_rustinel: ">=1.13.0"
 default: false
 expected_false_positive_level: medium
 status: experimental
@@ -15,14 +15,17 @@ license: DRL-1.1
 extends:
   - linux-essential
 attack_coverage:
+  - T1003.008
   - T1014
   - T1027
   - T1048.003
   - T1053.003
+  - T1059
   - T1059.004
   - T1059.006
   - T1070.002
   - T1070.003
+  - T1070.004
   - T1071
   - T1071.004
   - T1090
@@ -30,11 +33,13 @@ attack_coverage:
   - T1098
   - T1098.004
   - T1102
+  - T1102.002
   - T1105
   - T1110
   - T1110.001
   - T1110.003
   - T1136.001
+  - T1190
   - T1219
   - T1222.002
   - T1486
@@ -49,6 +54,8 @@ attack_coverage:
   - T1548
   - T1548.001
   - T1548.003
+  - T1552.001
+  - T1552.004
   - T1552.005
   - T1556.003
   - T1562.001
@@ -60,6 +67,7 @@ attack_coverage:
   - T1574.006
   - T1610
   - T1611
+  - T1620
 telemetry_requirements:
   - file_event
   - file_delete
@@ -117,6 +125,20 @@ rules:
           - 15cb5c1c-6efa-4efd-824d-55d00e267e99   # Root Shell Spawned Through a Sudo-Allowed GTFOBins Binary
           - 67939867-7f50-4c9c-a51f-143ffdcc3c69   # Linux eBPF Sensor Unload or Rustinel Service Tampering
           - ab0bf2b9-a0a2-4bd7-ab5f-33e930ad3b58   # Rustinel Configuration, Rules or Service File Modified by Unexpected Process (Linux)
+          - f40ab245-df91-4920-8e82-18de37e98629   # Server-Side Script Written by a Database Process (Linux)
+          - 859a0dc6-f813-487d-9fa3-f320e9579b95   # Web Server Wrote a Script Then Started a Shell (Linux)
+          - 9eb09420-9fe8-40ff-ac77-dc64c67ea99b   # Request-Capture Service URL on a Command Line (Linux)
+          - fa9b4f19-2aa6-4123-aae2-2c78a8a7ac64   # Burst of Distinct Shell Commands From One Server Process (Linux)
+          - bc2aeb52-e378-4859-a9d0-b2988df34980   # Web Server Account Progressing Through an Intrusion (Linux)
+          - 45f2eed2-69f3-4d4c-b747-8f8517006e3c   # Secret File Named on a Command Line Below a Web Server
+          - 882baeaf-a0b5-4174-93de-10ac932900be   # Fileless Execution From Memory File Descriptor (Linux)
+          - c908a9ea-d424-415b-acc5-5b9ec3c26628   # Execution of an Unlinked or Deleted Binary (Linux)
+          - 776dce23-abe1-4568-8c2a-2042cfa7dbb0   # SUID or SGID Binary Executed Under a Web Server (Linux)
+          - 21386c04-ea97-42bf-8402-9ed2f512569b   # Binary or Script Executed From Staging Path Under a Web Server (Linux)
+          - 977ec650-622c-48b9-a300-650bf296b674   # Interactive PTY or TTY Shell Spawned Under a Web or Database Service (Linux)
+          - 16536135-1126-4298-9dad-0557008ae5b6   # Request-Capture or OAST Service DNS Query From Unexpected Process (Linux)
+          - 51f541c0-01ad-42d8-9f78-60c4d58c78b9   # Burst of Distinct OAST or Request-Capture Subdomains (Linux)
+          - 3948bb24-ba50-4e20-a94d-85f77213ccce   # Shell or CLI Downloader Connecting to Cloud Instance Metadata Service (Linux)
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

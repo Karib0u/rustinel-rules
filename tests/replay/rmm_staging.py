@@ -54,13 +54,18 @@ def main():
         rule = rules[filename]
         title = rule.meta["title"]
         cases = [{"fields": {"Image": image}} for image in images]
+        expected_positives = len(images)
+        if filename == "proc_creation_lnx_rmm_staging_path.yml":
+            cases.append({"fields": {"Image": "/usr/bin/bash", "ExecPath": "/tmp/anydesk"}})
+            expected_positives += 1
         cases.extend(rule.meta["rustinel"]["negatives"])
         alerts = base.replay(engine, rule, base.build_events(rule, cases))
         actual = [(int(alert["process.pid"]), alert["rule.name"]) for alert in alerts]
-        expected = [(pid, title) for pid in range(1, len(images) + 1)]
+        expected = [(pid, title) for pid in range(1, expected_positives + 1)]
         if actual != expected:
             raise RuntimeError(f"{filename}: expected {expected}, got {actual}")
-        print(f"Passed {len(images)} positive and {len(cases) - len(images)} benign cases: {title}")
+        benign = len(cases) - expected_positives
+        print(f"Passed {expected_positives} positive and {benign} benign cases: {title}")
 
 
 if __name__ == "__main__":

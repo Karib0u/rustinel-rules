@@ -1,0 +1,65 @@
+title: Execution of an Unlinked or Deleted Binary (Linux)
+id: c908a9ea-d424-415b-acc5-5b9ec3c26628
+status: experimental
+description: >
+  Detects a Linux process executing a file that has no directory entry on disk
+  (deleted binary or O_TMPFILE) using Rustinel v1.13.0's kernel-verified
+  ExecUnlinked field, excluding memfd payloads covered separately. Self-deleting
+  stagers and droppers unlink their binary before or at exec to evade disk
+  forensics. Package-manager upgrades and systemd-executor are excluded.
+references:
+  - https://attack.mitre.org/techniques/T1070/004/
+  - https://attack.mitre.org/techniques/T1620/
+  - https://github.com/Karib0u/rustinel/blob/v1.13.0/docs/linux-process-fields.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.t1070.004
+  - attack.t1620
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    ExecUnlinked: true
+  filter_memfd:
+    ExecMemfd: true
+  filter_systemd_executor:
+    Image|re: '^/(?:usr/)?lib/systemd/systemd-executor$'
+  filter_package_manager:
+    ParentImage|re: '^/(?:usr/)?s?bin/(?:dpkg|rpm|dnf|yum|apt|apt-get)$'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Daemons re-executing immediately after an in-place package upgrade replaces their binary on disk.
+level: high
+rustinel:
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: filter_package_manager
+      guidance: Add anchored full paths for deployment or package-management tools that restart services mid-upgrade.
+  negatives:
+    - reason: regular on-disk binary execution
+      fields:
+        Image: '/usr/bin/ls'
+        ExecUnlinked: false
+        ExecMemfd: false
+    - reason: memfd payload handled by the dedicated memfd rule
+      fields:
+        Image: 'memfd:payload'
+        ExecUnlinked: true
+        ExecMemfd: true
+    - reason: systemd service executor starting via file descriptor
+      fields:
+        Image: '/usr/lib/systemd/systemd-executor'
+        ExecPath: '/proc/self/fd/15'
+        ExecUnlinked: true
+        ExecMemfd: false
+    - reason: dpkg post-install restarting an upgraded binary
+      fields:
+        Image: '/usr/sbin/sshd'
+        ParentImage: '/usr/bin/dpkg'
+        ExecUnlinked: true
+        ExecMemfd: false

@@ -10,7 +10,7 @@ references:
   - https://attack.mitre.org/techniques/T1505/003/
 author: rustinel-rules
 date: 2026-06-04
-modified: 2026-10-01
+modified: 2026-12-22
 tags:
   - attack.execution
   - attack.persistence
@@ -40,6 +40,8 @@ detection:
       - '/zsh'
       - '/dash'
       - '/nc'
+      - '/nc.openbsd'
+      - '/nc.traditional'
       - '/ncat'
       - '/socat'
   selection_shell_interpreter:

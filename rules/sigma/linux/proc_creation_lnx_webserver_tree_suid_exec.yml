@@ -1,0 +1,74 @@
+title: SUID or SGID Binary Executed Under a Web Server (Linux)
+id: 776dce23-abe1-4568-8c2a-2042cfa7dbb0
+status: experimental
+description: >
+  Detects a process descended from a web server or application runtime executing
+  a binary with the setuid or setgid mode bit set, using Rustinel v1.13.0's
+  kernel-verified ExecSuid and ExecSgid fields paired with AncestorImages.
+  Automated and hands-on-keyboard intruders routinely enumerate and abuse SUID
+  binaries immediately after gaining a web foothold to escalate to root.
+references:
+  - https://attack.mitre.org/techniques/T1548/001/
+  - https://attack.mitre.org/techniques/T1505/003/
+  - https://github.com/Karib0u/rustinel/blob/v1.13.0/docs/linux-process-fields.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.privilege-escalation
+  - attack.persistence
+  - attack.t1548.001
+  - attack.t1505.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '/apache2'
+      - '/httpd'
+      - '/nginx'
+      - '/uwsgi'
+      - '/gunicorn'
+      - '/tomcat'
+      - '/java'
+      - '/node'
+      - '/ruby'
+      - '/dotnet'
+  selection_ancestor_php:
+    AncestorImages|re: '/php(-fpm|-cgi)?[0-9.]*$'
+  selection_suid:
+    ExecSuid: true
+  selection_sgid:
+    ExecSgid: true
+  filter_postfix_postdrop:
+    # Postfix setgid mail submission helper used when web apps call sendmail.
+    Image|re: '^/usr/sbin/postdrop$'
+  condition: 1 of selection_ancestor* and (selection_suid or selection_sgid) and not filter_postfix_postdrop
+falsepositives:
+  - Web hosting control panels or mail-submission helpers that legitimately invoke a setuid/setgid binary.
+level: critical
+rustinel:
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: filter_postfix_postdrop
+      guidance: Exclude only an exact anchored full path of a sanctioned mail or control-panel setuid helper.
+  negatives:
+    - reason: administrator running sudo over SSH
+      fields:
+        Image: '/usr/bin/sudo'
+        ExecSuid: true
+        AncestorImages: ['/usr/bin/bash', '/usr/sbin/sshd']
+    - reason: web server child running a non-SUID utility
+      fields:
+        Image: '/usr/bin/convert'
+        ExecSuid: false
+        ExecSgid: false
+        AncestorImages: ['/usr/sbin/php-fpm8.2']
+    - reason: web app submitting local mail through Postfix postdrop
+      fields:
+        Image: '/usr/sbin/postdrop'
+        ExecSgid: true
+        AncestorImages: ['/usr/sbin/sendmail', '/usr/sbin/php-fpm8.2']

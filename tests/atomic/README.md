@@ -13,15 +13,15 @@ atomic action  ->  real OS telemetry (eBPF / ETW / ES)  ->  rustinel  ->  alert?
    (a script)        (process / file / registry)            (engine)     (we check)
 ```
 
-> **Status:** CI installs the released **v1.12.0** binaries on all three
+> **Status:** CI installs the released **v1.13.0** binaries on all three
 > platforms. Linux, Windows and hosted `macos-latest` jobs all gate CI.
 > Endpoint Security initialises under `sudo` with the released macOS binary.
-> macOS packs remain disabled by default for users; CI loads them explicitly.
+> macOS Apple Silicon is Stable on v1.13.0.
 
 ## Shared suite and engine pin
 
 The workflow installs the released version recorded in
-[`compatibility/engine.json`](../../compatibility/engine.json) (**1.12.0**), using
+[`compatibility/engine.json`](../../compatibility/engine.json) (**1.13.0**), using
 install scripts from the same exact commit as the vendored field contract, so an
 unchanged rules revision keeps testing against the same engine release. The
 first baseline was v1.6.0, the first release on which the full suite passed
@@ -34,6 +34,9 @@ schema 3 field contract. It moved to v1.10.0 with that contract unchanged.
 v1.11.0 expands the schema 3 contract with new Windows, Linux and DNS telemetry.
 v1.12.0 adds Windows process access and remote threads, Linux authentication
 logs and process ancestry fields.
+v1.13.0 separates Linux `Image` from `ExecPath` and adds `ParentExecPath`,
+`ExecMemfd`, `ExecUnlinked`, `ExecSuid` and `ExecSgid` on Linux process
+creation.
 The test pin is separate from each pack's content-derived `requires_rustinel`
 minimum; passing here does not certify every older supported engine version.
 
@@ -275,8 +278,8 @@ privileged. Linux and macOS use the same installer:
 ```bash
 uv sync --frozen
 uv run python tools/build_packs.py
-curl -fsSL https://raw.githubusercontent.com/Karib0u/rustinel/v1.12.0/scripts/install/install.sh \
-  | sh -s -- --dir tests/atomic/.engine --version 1.12.0
+curl -fsSL https://raw.githubusercontent.com/Karib0u/rustinel/v1.13.0/scripts/install/install.sh \
+  | sh -s -- --dir tests/atomic/.engine --version 1.13.0
 
 # Linux:
 sudo python3 tests/atomic/run_atomics.py --platform linux
@@ -294,9 +297,9 @@ Windows, from an elevated PowerShell:
 ```powershell
 uv sync --frozen
 uv run python tools\build_packs.py
-Invoke-WebRequest https://raw.githubusercontent.com/Karib0u/rustinel/v1.12.0/scripts/install/install.ps1 -OutFile install.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/Karib0u/rustinel/v1.13.0/scripts/install/install.ps1 -OutFile install.ps1
 powershell -ExecutionPolicy Bypass -File .\install.ps1 `
-  -InstallDir tests\atomic\.engine -Version 1.12.0
+  -InstallDir tests\atomic\.engine -Version 1.13.0
 python tests\atomic\run_atomics.py --platform windows
 ```
 

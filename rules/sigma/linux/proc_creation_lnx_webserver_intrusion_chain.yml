@@ -1,0 +1,54 @@
+title: Web Server Account Progressing Through an Intrusion (Linux)
+id: bc2aeb52-e378-4859-a9d0-b2988df34980
+status: experimental
+description: >
+  Detects at least three of these four steps by one account in thirty minutes: a web
+  server starts a shell, a secret file is named on a command line, a request-capture
+  service URL is used, or cloud metadata credentials are requested. Each step has its
+  own alert. This rule raises the sequence as one incident.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.initial-access
+  - attack.credential-access
+  - attack.command-and-control
+  - attack.t1505.003
+  - attack.t1552.001
+  - attack.t1102.002
+generate: true
+correlation:
+  type: temporal
+  rules:
+    - 8fd4d1d9-38cf-4704-8009-00e41a009c98
+    - 45f2eed2-69f3-4d4c-b747-8f8517006e3c
+    - 9eb09420-9fe8-40ff-ac77-dc64c67ea99b
+    - 94f6d29a-b19b-4bb2-9283-f3d6f9976811
+  group-by:
+    - User
+  timespan: 30m
+  condition:
+    gte: 3
+falsepositives:
+  - Authorized penetration tests.
+level: critical
+rustinel:
+  # v1.10.0 skips events missing a group key field instead of grouping them together.
+  min_engine: '1.10.0'
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: timespan
+      guidance: Lengthen the window for slower intrusions once the base rules are quiet.
+  negatives:
+    - reason: a web runtime shell helper on its own
+      fields:
+        Image: /usr/bin/sh
+        CommandLine: sh -c /opt/app/healthcheck.sh
+        ParentImage: /usr/sbin/php-fpm8.2
+        AncestorImages: [/usr/sbin/php-fpm8.2]
+        User: www-data

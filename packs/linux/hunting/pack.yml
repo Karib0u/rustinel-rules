@@ -7,7 +7,7 @@ description: >
 os: linux
 level: hunting
 pack_schema_version: 2
-requires_rustinel: ">=1.12.0"
+requires_rustinel: ">=1.13.0"
 default: false
 active_response_eligible: false
 expected_false_positive_level: high
@@ -16,26 +16,35 @@ license: DRL-1.1
 extends:
   - linux-advanced
 attack_coverage:
+  - T1003.008
   - T1014
+  - T1016
   - T1027
+  - T1033
   - T1048.003
   - T1053.003
+  - T1057
+  - T1059
   - T1059.004
   - T1059.006
   - T1070.002
   - T1070.003
+  - T1070.004
   - T1071
   - T1071.004
+  - T1082
   - T1090
   - T1095
   - T1098
   - T1098.004
   - T1102
+  - T1102.002
   - T1105
   - T1110
   - T1110.001
   - T1110.003
   - T1136.001
+  - T1190
   - T1219
   - T1222.002
   - T1486
@@ -50,6 +59,8 @@ attack_coverage:
   - T1548
   - T1548.001
   - T1548.003
+  - T1552.001
+  - T1552.004
   - T1552.005
   - T1556.003
   - T1562.001
@@ -61,6 +72,7 @@ attack_coverage:
   - T1574.006
   - T1610
   - T1611
+  - T1620
 telemetry_requirements:
   - process_creation
 test_status: mixed
@@ -71,5 +83,6 @@ rules:
     has:
         sigma:
           - 60718293-a4b5-46c7-8fd8-5b6c7d8e9fa6   # Execution from World-Writable / Temporary Directory (Hunting) (sigma)
+          - 16d95dc2-6723-49f2-9d7a-4d86de50b19b   # Batched Host Discovery in One Shell Command (Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

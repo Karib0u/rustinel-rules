@@ -1,0 +1,60 @@
+title: Request-Capture or OAST Service DNS Query From Unexpected Process (macOS)
+id: 93fb9e4a-2e3d-45a9-9019-348fe55454a3
+status: experimental
+description: >
+  Detects an attributed DNS lookup for webhook.site, interactsh or a similar
+  request-capture / OAST service from a process outside standard desktop
+  browsers on macOS. Catches in-process HTTP calls and DNS OAST callbacks from
+  shells, Python, Node, curl or compiled binaries. macOS DNS process attribution
+  is best-effort, so this rule stays in Advanced.
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1102/002/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.exfiltration
+  - attack.t1102.002
+  - attack.t1567
+logsource:
+  category: dns_query
+  product: macos
+detection:
+  selection_domain:
+    QueryName|re: '(?i)^(?:[a-z0-9-]+\.)*(?:webhook\.site|requestcatcher\.com|requestbin\.(?:com|net)|pipedream\.net|beeceptor\.com|hookbin\.com|smee\.io|webhook-test\.com|postb\.in|interact\.sh|interactsh\.com|oast\.(?:pro|live|site|online|fun|me)|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|canarytokens\.com)\.?$'
+  selection_image:
+    Image|re: '\S'
+  filter_browser:
+    Image|re:
+      - '^/(?:System/)?Applications/Safari\.app/Contents/MacOS/Safari$'
+      - '^/Applications/Firefox\.app/Contents/MacOS/firefox$'
+      - '^/Applications/Google Chrome\.app/Contents/MacOS/Google Chrome$'
+      - '^/Applications/Microsoft Edge\.app/Contents/MacOS/Microsoft Edge$'
+      - '^/Applications/Brave Browser\.app/Contents/MacOS/Brave Browser$'
+      - '^/Applications/Google Chrome\.app/Contents/Frameworks/Google Chrome Framework\.framework/Versions/[0-9.]+/Helpers/Google Chrome Helper\.app/Contents/MacOS/Google Chrome Helper$'
+  condition: all of selection_* and not filter_browser
+falsepositives:
+  - Developers testing webhooks from CLI tools and authorized security testing.
+level: medium
+rustinel:
+  telemetry: [dns_query]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: Hosted macOS DNS socket attribution can miss the originating process. Pinned-engine replay verifies attributed OAST lookups, lookalikes and browser exclusions.
+  tuning:
+    - surface: filter_browser
+      guidance: Add anchored full executable paths for approved developer tooling on developer endpoints.
+  negatives:
+    - reason: Browser installed at its standard system path
+      fields:
+        QueryName: webhook.site
+        Image: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    - reason: DNS query without process attribution
+      fields:
+        QueryName: abc123.oast.fun
+    - reason: Lookalike domain under another suffix
+      fields:
+        QueryName: webhook.site.example.com
+        Image: '/usr/bin/curl'

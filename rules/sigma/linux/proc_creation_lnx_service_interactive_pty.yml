@@ -1,0 +1,78 @@
+title: Interactive PTY or TTY Shell Spawned Under a Web or Database Service (Linux)
+id: 977ec650-622c-48b9-a300-650bf296b674
+status: experimental
+description: >
+  Detects a shell or interpreter descended from a web or database service running
+  with an attached controlling terminal (ControllingTty), or invoking Python
+  pty.spawn / script to allocate an interactive PTY. Intruders and autonomous
+  agents upgrade non-interactive RCE or webshell footholds to a PTY to run
+  sudo, su, ssh or interactive post-exploitation tools.
+references:
+  - https://attack.mitre.org/techniques/T1059/004/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1059.004
+  - attack.t1505.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '/apache2'
+      - '/httpd'
+      - '/nginx'
+      - '/uwsgi'
+      - '/gunicorn'
+      - '/tomcat'
+      - '/java'
+      - '/node'
+      - '/ruby'
+      - '/dotnet'
+      - '/mysqld'
+      - '/mariadbd'
+      - '/postgres'
+  selection_ancestor_php:
+    AncestorImages|re: '/php(-fpm|-cgi)?[0-9.]*$'
+  selection_tty_shell:
+    ControllingTty|re: '\S'
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/ksh'
+      - '/ash'
+      - '/busybox'
+  selection_pty_spawn:
+    CommandLine|re:
+      - 'pty\.spawn\s*\('
+      - '(?:^|[\s;&|"''])script\s+(?:-[a-z]*[qc]|--command)\b'
+  condition: 1 of selection_ancestor* and (selection_tty_shell or selection_pty_spawn)
+falsepositives:
+  - Web-based terminal applications such as Jupyter, Cockpit, Portainer or Guacamole.
+level: high
+rustinel:
+  roles: [server, web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: AncestorImages
+      guidance: Exclude hosts running sanctioned web-terminal applications by host policy or anchored application path.
+  negatives:
+    - reason: interactive user shell over SSH with a PTY
+      fields:
+        Image: '/usr/bin/bash'
+        ControllingTty: 'pts/0'
+        CommandLine: 'bash -l'
+        AncestorImages: ['/usr/sbin/sshd']
+    - reason: web server spawning a non-interactive helper without a TTY
+      fields:
+        Image: '/usr/bin/sh'
+        CommandLine: 'sh -c /opt/app/healthcheck.sh'
+        AncestorImages: ['/usr/sbin/php-fpm8.2']

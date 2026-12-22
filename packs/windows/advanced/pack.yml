@@ -44,6 +44,7 @@ attack_coverage:
   - T1090.001
   - T1098
   - T1102
+  - T1102.002
   - T1105
   - T1127.001
   - T1134
@@ -85,6 +86,11 @@ attack_coverage:
   - T1547.006
   - T1548.002
   - T1550.002
+  - T1552.001
+  - T1552.002
+  - T1552.004
+  - T1552.005
+  - T1555.004
   - T1556
   - T1556.002
   - T1558.003
@@ -215,6 +221,19 @@ rules:
           - decfef75-6c4c-4745-931a-7ea63d930e39   # PowerShell Script Block or Module Logging Disabled via Registry
           - 1d799c4a-5bc0-45b2-b3cf-52c9b9d0e5eb   # Rustinel Agent Service Stop, Disable or Termination Attempt (Windows)
           - 1f3c2a7f-3aa6-4f52-966c-b2dd9d148884   # Rustinel Configuration or Rules Directory Modified by Unexpected Process (Windows)
+          - 73c408f5-fa27-4c47-9704-392a7f7ff2a8   # Server-Side Script Written by a Database Process (Windows)
+          - 6b1c2c27-ce38-4ea8-bf61-440555bfe30e   # Web Server Wrote a Script Then Started a Shell (Windows)
+          - 0dec8659-54b1-475f-a45d-cf4d96e16a72   # Autostart Script Launching Hidden PowerShell
+          - 972f7bfa-b20f-4779-8d75-cf24f3706277   # Stored Credential Search With a Built-In Windows Tool
+          - 992c4865-9dd2-4037-9f62-a9f2fdaf3cb3   # Credential Sweep Across Several Built-In Windows Tools
+          - 6ce1ebde-3a95-41bf-904d-6dd267ef4452   # Request-Capture Service URL on a Command Line (Windows)
+          - a294f3be-274a-403a-a745-183ebe6af591   # Burst of Distinct Shell Commands From One Server Process (Windows)
+          - 27c53c38-e660-4ec7-903b-b7a1976f3b85   # Request-Capture or OAST Service DNS Query From Unexpected Process (Windows)
+          - a7eba38f-5a70-4dcc-a22d-d689350b6bbb   # Burst of Distinct OAST or Request-Capture Subdomains (Windows)
+          - 6dee7e1c-04ff-461c-a5a1-fe8595817d3e   # Shell or Script Host Connecting to Cloud Instance Metadata Service (Windows)
+          - a9d22eed-58f7-4258-bef6-7b7623df07db   # Cloud Instance Metadata Credential Request from the Command Line (Windows)
+          - 05a76698-9110-4743-97f5-e52821d630bd   # Secret File Named on a Command Line Below a Web Server (Windows)
+          - a340ca88-2d29-4abf-9006-cbcd4bc2af49   # Web Server Account Progressing Through an Intrusion (Windows)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

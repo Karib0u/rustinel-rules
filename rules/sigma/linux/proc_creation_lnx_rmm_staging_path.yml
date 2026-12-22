@@ -13,6 +13,7 @@ references:
   - https://github.com/magicsword-io/LOLRMM/tree/0c2d56639673a232ff9d2548e16c6d045d3a1217/yaml
 author: rustinel-rules
 date: 2026-11-27
+modified: 2026-12-22
 tags:
   - attack.command-and-control
   - attack.t1219
@@ -30,7 +31,18 @@ detection:
     Image|re:
       - '(?i)/(?:anydesk|ateraagent|alphaagent|splashtop|sragent|srserver|rustdesk|meshagent(?:32|64)?|simplehelp(?:customer)?|spsrv|teamviewer(?:d|_host)?|tacticalagent)$'
       - '(?i)/(?:anydesk|rustdesk)(?:-[0-9][a-z0-9._-]*)?\.appimage$'
-  condition: selection_path and selection_name
+  selection_exec_path:
+    # Rustinel v1.13.0 reports symlink/wrapper targets in Image; ExecPath preserves the staged path.
+    ExecPath|startswith:
+      - /tmp/
+      - /var/tmp/
+      - /dev/shm/
+      - /home/
+  selection_exec_name:
+    ExecPath|re:
+      - '(?i)/(?:anydesk|ateraagent|alphaagent|splashtop|sragent|srserver|rustdesk|meshagent(?:32|64)?|simplehelp(?:customer)?|spsrv|teamviewer(?:d|_host)?|tacticalagent)$'
+      - '(?i)/(?:anydesk|rustdesk)(?:-[0-9][a-z0-9._-]*)?\.appimage$'
+  condition: (selection_path and selection_name) or (selection_exec_path and selection_exec_name)
 falsepositives:
   - Approved portable clients and troubleshooting sessions.
   - Managed per-user installations and vendor testing from home or temporary directories.

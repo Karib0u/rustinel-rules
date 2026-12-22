@@ -1,0 +1,73 @@
+title: Shell or CLI Downloader Connecting to Cloud Instance Metadata Service (Linux)
+id: 3948bb24-ba50-4e20-a94d-85f77213ccce
+status: experimental
+description: >
+  Detects an outbound TCP connection to the AWS/GCP/Azure link-local instance
+  metadata endpoint (169.254.169.254 or ECS task metadata 169.254.170.2 on port
+  80) initiated by a shell or CLI transfer utility. Scoped away from language
+  runtimes (Python, Java, Node) whose cloud SDKs routinely fetch instance-role
+  tokens, while catching command-line obfuscation or /dev/tcp reads that evade
+  command-line IMDS rules.
+references:
+  - https://attack.mitre.org/techniques/T1552/005/
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1552.005
+logsource:
+  category: network_connection
+  product: linux
+detection:
+  selection:
+    Initiated: 'true'
+    DestinationIp:
+      - '169.254.169.254'
+      - '169.254.170.2'
+    DestinationPort: 80
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/ksh'
+      - '/curl'
+      - '/wget'
+      - '/nc'
+      - '/nc.openbsd'
+      - '/nc.traditional'
+      - '/ncat'
+      - '/socat'
+  condition: selection
+falsepositives:
+  - Boot-time cloud-init or provisioning scripts using curl against instance metadata.
+level: high
+rustinel:
+  roles: [server, web_server, container_host]
+  telemetry: [network_connection]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: Hosted CI runners cannot reliably complete TCP connections to link-local 169.254.169.254:80 (Linux eBPF drops refused connects). Pinned-engine replay verifies Initiated, destination and image matching.
+  tuning:
+    - surface: Image
+      guidance: On hosts where boot provisioning runs curl against IMDS, scope out known provisioning windows or use the CLI credential-path rule instead.
+  negatives:
+    - reason: Python application SDK fetching an IAM role token
+      fields:
+        Image: '/usr/bin/python3.12'
+        DestinationIp: '169.254.169.254'
+        DestinationPort: '80'
+        Initiated: true
+    - reason: curl connecting to an ordinary public web server
+      fields:
+        Image: '/usr/bin/curl'
+        DestinationIp: '93.184.216.34'
+        DestinationPort: '80'
+        Initiated: true
+    - reason: inbound connection not initiated locally
+      fields:
+        Image: '/usr/bin/curl'
+        DestinationIp: '169.254.169.254'
+        DestinationPort: '80'
+        Initiated: false

@@ -418,6 +418,26 @@ class SecurityChannelTests(unittest.TestCase):
                     self.assertEqual(minimum, "1.12.0")
                     self.assertIn(field, reasons[-1])
 
+    def test_v1_13_0_linux_exec_fields_set_the_floor(self):
+        for field in (
+            "ExecPath",
+            "ParentExecPath",
+            "ExecMemfd",
+            "ExecUnlinked",
+            "ExecSuid",
+            "ExecSgid",
+        ):
+            with self.subTest(field=field):
+                rule = self.event_log_rule(
+                    "process_creation",
+                    {"selection": {field: "value"}},
+                    product="linux",
+                    category="process_creation",
+                )
+                minimum, reasons = lib.artifact_min_engine(rule)
+                self.assertEqual(minimum, "1.13.0")
+                self.assertIn(field, reasons[-1])
+
     def test_registry_sub_categories_reach_the_field_guard(self):
         blocked = {("windows", "registry_event"): {"Example": ("engine reason",)}}
         artifact = lib.Artifact(
