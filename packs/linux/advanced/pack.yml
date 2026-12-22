@@ -15,14 +15,19 @@ license: DRL-1.1
 extends:
   - linux-essential
 attack_coverage:
+  - T1003.007
   - T1003.008
   - T1014
   - T1027
+  - T1037.004
+  - T1048
   - T1048.003
+  - T1053.002
   - T1053.003
   - T1059
   - T1059.004
   - T1059.006
+  - T1068
   - T1070.002
   - T1070.003
   - T1070.004
@@ -52,16 +57,20 @@ attack_coverage:
   - T1546.004
   - T1547
   - T1547.006
+  - T1547.013
   - T1548
   - T1548.001
   - T1548.003
   - T1552.001
   - T1552.004
   - T1552.005
+  - T1553.004
   - T1556.003
+  - T1560.001
   - T1562.001
   - T1562.004
   - T1562.012
+  - T1565.001
   - T1567
   - T1568
   - T1572
@@ -146,6 +155,14 @@ rules:
           - 7a74f02c-7335-4d54-a50f-5c4a4edfba96   # Sudo Authentication Failed After Incorrect Password Attempts
           - 6201c8e7-a591-4df5-a12d-2febf81bbe95   # Sudo Command Execution Succeeded
           - f201bf68-e52f-4ebd-8865-ca3f7b3230e4   # Sudo Password Failure Burst Followed by Successful Sudo Execution
+          - 2cc3bc0b-5243-4575-ac74-ac9e99a369db   # Tunneling or Reverse-Proxy Tool Execution (Linux)
+          - 72418da1-6d52-4dc1-aabc-e637cfe95dd3   # Linux Autostart, MOTD, rc.local, or Package-Manager Hook Persistence Written
+          - f12415b6-1074-453c-8711-d7b6d53d7160   # Linux Scheduled Job Submission via at, batch, or anacron
+          - f60d1873-95d0-4587-ac2b-8397478aeac5   # LD_PRELOAD or LD_LIBRARY_PATH Pointing to User-Writable Path on Command Line (Linux)
+          - 1cf70828-4d6b-4540-a30a-5729e486fd32   # Polkit pkexec Environment Exploitation Attempt (PwnKit / GCONV_PATH)
+          - ec0342ae-b062-4d1b-8098-7e3e514a115b   # Linux Process Memory or Environment Credential Scraping via gdb, gcore, or /proc
+          - bc86d45f-4fee-4b6a-b85c-33554c2d5f8a   # Linux DNS Resolver, Hosts File, or CA Trust Store Modified by Unexpected Process
+          - f136a356-a5c1-4c29-acb0-e78f3f5653dc   # Sensitive Directories Archived Into Staging Path (Linux)
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

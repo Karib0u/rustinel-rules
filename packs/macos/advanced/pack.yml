@@ -19,6 +19,7 @@ extends:
 attack_coverage:
   - T1005
   - T1037.002
+  - T1041
   - T1048.003
   - T1053.002
   - T1053.003
@@ -43,26 +44,33 @@ attack_coverage:
   - T1486
   - T1496
   - T1496.001
+  - T1539
   - T1543.001
   - T1543.004
   - T1546.004
+  - T1547.006
   - T1547.015
   - T1548.006
   - T1552.001
   - T1552.007
   - T1553.001
   - T1553.004
+  - T1553.005
   - T1555
   - T1555.001
   - T1555.003
   - T1556
+  - T1560.001
   - T1562.001
+  - T1564
   - T1564.002
+  - T1565.001
   - T1567
   - T1568
   - T1572
   - T1574.006
   - T1580
+  - T1647
 telemetry_requirements:
   - process_creation
   - dns_query
@@ -116,6 +124,12 @@ rules:
           - 3202c149-f5e2-41f8-8ea8-245ba3bf72f1   # Cloud or Kubernetes CLI Permission or Secret Query (macOS Base)
           - 60572958-39dd-4581-811d-dfffebcd4a7f   # Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (macOS)
           - 34a614d2-4846-44fa-b7dc-dc9503af1490   # Command-Line Access to AI or Developer Credential Stores (macOS)
+          - f5b4d2dc-71a5-4762-a3e5-a5a7d0be178c   # Disk Image Mounted Silently From Staging or Downloads Path (macOS)
+          - 9fdb9baa-2239-40e0-93c9-cf4c50039330   # Stealer Archive Staging or Exfiltration Upload From Temp Path (macOS)
+          - 229104b2-0af7-4f78-a307-d15f7249683a   # Direct SQLite or Python Query Against macOS Browser or TCC Databases
+          - b8329f4f-1d53-4fef-8041-4ce7d1e32a8b   # macOS System Integrity Protection, Boot Arguments, or Kernel Extension Load Attempt
+          - 014d067d-cd70-4320-8d96-c32ec2801b81   # macOS defaults write Persistence or UI Evasion (LoginWindow / LSUIElement / Hidden Files)
+          - ced30d90-4926-4742-9e80-fddeafe51761   # macOS DNS Resolver, Proxy, or Hosts File Tampering via CLI
         yara:
           - yara-macos-coinminer-strings   # XMRig miner presence in Mach-O binaries (yara)
         ioc:
