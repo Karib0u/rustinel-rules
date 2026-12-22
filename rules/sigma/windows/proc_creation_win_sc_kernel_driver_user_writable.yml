@@ -1,0 +1,55 @@
+title: Kernel Driver Service Created From User-Writable Path via sc.exe (BYOVD)
+id: 62b10a4d-8b7c-4f0c-b6e6-43b16ae0dd8e
+status: experimental
+description: >
+  Detects sc.exe creating a kernel-mode driver service (type= kernel) pointing to
+  a binary inside a user-writable or temporary directory. Complements Event 7045
+  and driver_load BYOVD detections at process creation time.
+references:
+  - https://attack.mitre.org/techniques/T1068/
+  - https://attack.mitre.org/techniques/T1562/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1068
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_sc:
+    Image|endswith: '\sc.exe'
+    CommandLine|re: '(?i)\bcreate\b[^\r\n]*type=\s*kernel\b'
+  selection_path:
+    CommandLine|contains:
+      - '\Users\'
+      - '\Temp\'
+      - '\ProgramData\'
+      - '\AppData\'
+      - '\PerfLogs\'
+  condition: selection_sc and selection_path
+falsepositives:
+  - Driver developers testing unsigned/test-signed kernel drivers from user folders.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without registering a
+    kernel driver on hosted runners.
+  tuning:
+    - surface: ParentImage
+      guidance: Exclude dedicated kernel-driver build hosts by host role.
+  negatives:
+    - reason: registering a driver inside System32\drivers
+      fields:
+        Image: 'C:\Windows\System32\sc.exe'
+        CommandLine: 'sc.exe create mydrv type= kernel binPath= C:\Windows\System32\drivers\mydrv.sys'
+    - reason: creating a normal user-mode service
+      fields:
+        Image: 'C:\Windows\System32\sc.exe'
+        CommandLine: 'sc.exe create MyApp type= own binPath= C:\Program Files\MyApp\app.exe'
