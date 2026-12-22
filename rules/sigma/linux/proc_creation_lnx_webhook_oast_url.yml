@@ -1,0 +1,49 @@
+title: Request-Capture Service URL on a Command Line (Linux)
+id: 9eb09420-9fe8-40ff-ac77-dc64c67ea99b
+status: experimental
+description: >
+  Detects a command line containing a URL for webhook.site, an interactsh domain or a
+  similar request-capture service. Google and Microsoft reported curl fetching scripts
+  from rotating webhook.site URLs and posting command output back to them. The event
+  shows the command, not whether the transfer succeeded.
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.command-and-control
+  - attack.t1102.002
+  - attack.t1105
+  - attack.exfiltration
+  - attack.t1567
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: '(?i)(?:https?://|[\s"''@=])(?:[a-z0-9_$(){}:-]+\.)*(?:webhook\.site|requestcatcher\.com|requestbin\.(?:com|net)|pipedream\.net|beeceptor\.com|hookbin\.com|smee\.io|webhook-test\.com|postb\.in|interact\.sh|interactsh\.com|oast\.(?:pro|live|site|online|fun|me)|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|canarytokens\.com)(?:[/:?\s"'']|$)'
+  condition: selection
+falsepositives:
+  - Developers testing webhooks and authorized security testing.
+level: medium
+rustinel:
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: atomic
+  tuning:
+    - surface: User
+      guidance: Exclude the accounts of developers who test webhooks. Do not exclude service accounts.
+  negatives:
+    - reason: a lookalike domain
+      fields:
+        Image: '/usr/bin/curl'
+        CommandLine: curl https://webhook.site.example.com/a
+    - reason: an internal webhook endpoint
+      fields:
+        Image: '/usr/bin/curl'
+        CommandLine: curl -X POST https://ci.example.com/webhook/site
+    - reason: searching for the word without a domain
+      fields:
+        Image: '/usr/bin/grep'
+        CommandLine: 'grep -r webhook /srv/app'

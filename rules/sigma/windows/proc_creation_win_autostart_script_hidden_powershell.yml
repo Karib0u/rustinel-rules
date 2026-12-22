@@ -1,0 +1,66 @@
+title: Autostart Script Launching Hidden PowerShell
+id: 0dec8659-54b1-475f-a45d-cf4d96e16a72
+status: experimental
+description: >
+  Detects wscript or cscript running a script from a Startup folder, a Group Policy
+  startup/logon script folder, ProgramData or Users\Public and starting PowerShell
+  with a hidden window, execution-policy bypass or encoded command. Microsoft
+  reported this chain in the SerDia updater compromise, where the payload ran at
+  the next sign-in.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/12/14/agentic-offensive-framework-used-software-supply-chain-attack-affecting-hundreds/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1547.001
+  - attack.execution
+  - attack.t1059.001
+  - attack.t1059.005
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\wscript.exe'
+      - '\cscript.exe'
+    ParentCommandLine|contains:
+      - '\Start Menu\Programs\StartUp\'
+      - '\GroupPolicy\Machine\Scripts\Startup\'
+      - '\GroupPolicy\User\Scripts\Logon\'
+      - ':\ProgramData\'
+      - '\Users\Public\'
+  selection_powershell:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|re:
+      - '(?i)\s[-/]w[a-z]*(?:\s+|:)(?:h[a-z]*|1)(?:\s|$)'
+      - '(?i)\s[-/](?:ep|exec(?:utionpolicy)?)(?:\s+|:)bypass(?:\s|$)'
+      - '(?i)\s[-/]e(?:nc(?:odedcommand)?|c)(?:\s+|:)[A-Za-z0-9+/=]{16,}'
+  condition: selection_parent and selection_powershell
+falsepositives:
+  - Management scripts that use VBScript only to hide a PowerShell window.
+level: high
+rustinel:
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: Replayed on the pinned engine only. A live Windows atomic is still to be written.
+  tuning:
+    - surface: ParentCommandLine
+      guidance: Exclude the full path of an approved management script in an administrator-only folder.
+  negatives:
+    - reason: hidden PowerShell from a script in Program Files
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -WindowStyle Hidden -File C:\Program Files\Mgmt\inv.ps1'
+        ParentImage: 'C:\Windows\System32\wscript.exe'
+        ParentCommandLine: 'wscript.exe "C:\Program Files\Mgmt\inv.vbs"'
+    - reason: a visible PowerShell window
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -File C:\ProgramData\Mgmt\inv.ps1'
+        ParentImage: 'C:\Windows\System32\wscript.exe'
+        ParentCommandLine: 'wscript.exe C:\ProgramData\Mgmt\inv.vbs'

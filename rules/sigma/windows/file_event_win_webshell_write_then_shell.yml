@@ -1,0 +1,53 @@
+title: Web Server Wrote a Script Then Started a Shell (Windows)
+id: 6b1c2c27-ce38-4ea8-bf61-440555bfe30e
+status: experimental
+description: >
+  Detects a web server image writing a server-side script and starting a command
+  shell within ten minutes. Together the two events describe a web shell being dropped
+  and used. Uses unordered temporal correlation so machine-speed agents that drop and
+  invoke a web shell within the same second are not missed by one-second timestamp
+  granularity. The rule links the two by server image, not by the script that ran.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.execution
+  - attack.t1059
+generate: true
+correlation:
+  type: temporal
+  rules:
+    - 27ef6465-457b-4442-a6cc-3af7b595d1df
+    - 157ffa4c-89d0-4b92-9119-66ca256eea60
+  aliases:
+    ServerImage:
+      27ef6465-457b-4442-a6cc-3af7b595d1df: Image
+      157ffa4c-89d0-4b92-9119-66ca256eea60: ParentImage
+  group-by:
+    - ServerImage
+  timespan: 10m
+  condition:
+    gte: 2
+falsepositives:
+  - A CMS update on a site whose application also shells out.
+level: critical
+rustinel:
+  # v1.10.0 skips events missing a group key field instead of grouping them together.
+  min_engine: '1.10.0'
+  roles: [web_server]
+  telemetry: [file_event, process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: Replayed on the pinned engine only. A live Windows atomic is still to be written.
+  tuning:
+    - surface: timespan
+      guidance: Shorten the window on sites where plugin updates and shell helpers overlap.
+  negatives:
+    - reason: an uploaded image is not a server-side script
+      fields:
+        Image: 'C:\Windows\System32\inetsrv\w3wp.exe'
+        TargetFilename: 'C:\inetpub\wwwroot\site\logo.png'

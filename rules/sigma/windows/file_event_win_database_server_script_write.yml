@@ -1,0 +1,53 @@
+title: Server-Side Script Written by a Database Process (Windows)
+id: 73c408f5-fa27-4c47-9704-392a7f7ff2a8
+status: experimental
+description: >
+  Detects a database server process writing a PHP, JSP or ASP.NET script. SQL
+  injection can turn into code execution this way: the attacker points the MySQL
+  general log at a web directory, or uses INTO OUTFILE or COPY.
+  Google reported this sequence in an ARTEX-assisted intrusion. The event shows the
+  path and writer, not the file content.
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_writer:
+    Image|re: '(?i)\\(?:mysqld|mariadbd|postgres|sqlservr)\.exe$'
+  selection_script:
+    TargetFilename|re: '(?i)\.(?:php[0-9]?|phtml|jspx?|war|aspx?|ashx)$'
+  condition: selection_writer and selection_script
+falsepositives:
+  - A database export job configured to write files with a script extension.
+level: high
+rustinel:
+  roles: [server, web_server]
+  telemetry: [file_event]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: Replayed on the pinned engine only. A live Windows atomic is still to be written.
+  tuning:
+    - surface: TargetFilename
+      guidance: Exclude the exact output path of an approved export job.
+  negatives:
+    - reason: general log written to its normal location
+      fields:
+        Image: 'C:\mysql\bin\mysqld.exe'
+        TargetFilename: 'C:\mysql\data\general.log'
+    - reason: table data file
+      fields:
+        Image: 'C:\mysql\bin\mysqld.exe'
+        TargetFilename: 'C:\mysql\data\shop\orders.ibd'
+    - reason: a client tool writing a file is not the database server
+      fields:
+        Image: 'C:\mysql\bin\mysqldump.exe'
+        TargetFilename: 'C:\backup\site.php'

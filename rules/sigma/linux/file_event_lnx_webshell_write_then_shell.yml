@@ -1,0 +1,52 @@
+title: Web Server Wrote a Script Then Started a Shell (Linux)
+id: 859a0dc6-f813-487d-9fa3-f320e9579b95
+status: experimental
+description: >
+  Detects a web server image writing a server-side script and starting a command
+  shell within ten minutes. Together the two events describe a web shell being dropped
+  and used. Uses unordered temporal correlation so machine-speed agents that drop and
+  invoke a web shell within the same second are not missed by one-second timestamp
+  granularity. The rule links the two by server image, not by the script that ran.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.execution
+  - attack.t1059
+generate: true
+correlation:
+  type: temporal
+  rules:
+    - e96a9b85-26f6-4251-a26b-361d4b6761ef
+    - 8fd4d1d9-38cf-4704-8009-00e41a009c98
+  aliases:
+    ServerImage:
+      e96a9b85-26f6-4251-a26b-361d4b6761ef: Image
+      8fd4d1d9-38cf-4704-8009-00e41a009c98: ParentImage
+  group-by:
+    - ServerImage
+  timespan: 10m
+  condition:
+    gte: 2
+falsepositives:
+  - A CMS update on a site whose application also shells out.
+level: critical
+rustinel:
+  # v1.10.0 skips events missing a group key field instead of grouping them together.
+  min_engine: '1.10.0'
+  roles: [web_server]
+  telemetry: [file_event, process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: timespan
+      guidance: Shorten the window on sites where plugin updates and shell helpers overlap.
+  negatives:
+    - reason: an uploaded image is not a server-side script
+      fields:
+        Image: '/usr/sbin/php-fpm8.2'
+        TargetFilename: '/var/www/html/uploads/photo.jpg'
