@@ -875,6 +875,24 @@
       ]
     },
     {
+      "id": "92557796-ce11-410a-b976-dd63dd189b82",
+      "name": "windows_pwsh_module_offensive_cmdlet",
+      "platform": "windows",
+      "engine": "sigma",
+      "script": "windows/pwsh_module_offensive_cmdlet.ps1",
+      "variant": "pwsh",
+      "expect": [
+        {
+          "field": "rule.name",
+          "equals": "Known Offensive PowerShell Cmdlet Invoked"
+        },
+        {
+          "field": "event.provider",
+          "equals": "etw_powershell_core"
+        }
+      ]
+    },
+    {
       "id": "31ddbaff-1a32-4eb6-b7ce-647b59aeb901",
       "name": "windows_pwsh_amsi_bypass_scriptblock",
       "platform": "windows",
