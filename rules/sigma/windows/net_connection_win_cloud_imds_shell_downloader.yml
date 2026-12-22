@@ -1,0 +1,69 @@
+title: Shell or Script Host Connecting to Cloud Instance Metadata Service (Windows)
+id: 6dee7e1c-04ff-461c-a5a1-fe8595817d3e
+status: experimental
+description: >
+  Detects an outbound TCP connection to the AWS/GCP/Azure link-local instance
+  metadata endpoint (169.254.169.254 or ECS task metadata 169.254.170.2 on port
+  80) initiated by a Windows command shell, PowerShell host or built-in transfer
+  LOLBin. Catches in-script PowerShell Invoke-RestMethod / WebClient calls to
+  IMDS even when the URL does not appear on a process command line.
+references:
+  - https://attack.mitre.org/techniques/T1552/005/
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1552.005
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection:
+    Initiated: 'true'
+    DestinationIp:
+      - '169.254.169.254'
+      - '169.254.170.2'
+    DestinationPort: 80
+    Image|endswith:
+      - '\cmd.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\curl.exe'
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+  condition: selection
+falsepositives:
+  - Cloud provisioning or EC2Launch / Azure VM extension PowerShell scripts querying instance metadata at boot.
+level: high
+rustinel:
+  roles: [server, web_server]
+  telemetry: [network_connection]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: Hosted Windows CI runners cannot reliably complete link-local IMDS connections through Kernel-Network. Pinned-engine replay verifies Initiated, destination and image matching.
+  tuning:
+    - surface: Image
+      guidance: Review provisioning scripts that query IMDS from PowerShell; pair with the CLI credential-path rule if non-credential metadata reads are noisy.
+  negatives:
+    - reason: AWS SSM agent querying instance metadata
+      fields:
+        Image: 'C:\Program Files\Amazon\SSM\amazon-ssm-agent.exe'
+        DestinationIp: '169.254.169.254'
+        DestinationPort: '80'
+        Initiated: true
+    - reason: PowerShell connecting to an internal corporate API
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        DestinationIp: '10.0.1.50'
+        DestinationPort: '80'
+        Initiated: true
+    - reason: inbound connection not initiated locally
+      fields:
+        Image: 'C:\Windows\System32\curl.exe'
+        DestinationIp: '169.254.169.254'
+        DestinationPort: '80'
+        Initiated: false

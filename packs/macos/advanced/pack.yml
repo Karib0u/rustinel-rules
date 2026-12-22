@@ -32,6 +32,7 @@ attack_coverage:
   - T1098
   - T1098.004
   - T1102
+  - T1102.002
   - T1105
   - T1113
   - T1115
@@ -107,6 +108,8 @@ rules:
           - 4e7911b2-63a4-43c0-a97b-61c6f360782b   # Remote Management Tool Launched from a Staging Path (macOS) (sigma)
           - 36048d72-1a88-423b-91df-da6f0fc48ed3   # Silent or Scripted Screen Capture Attempt via screencapture (macOS) (sigma)
           - 3a48105d-a235-496a-b094-f413c1552115   # Scripted Clipboard Read via pbpaste or osascript (macOS) (sigma)
+          - 93fb9e4a-2e3d-45a9-9019-348fe55454a3   # Request-Capture or OAST Service DNS Query From Unexpected Process (macOS)
+          - 5ac7afab-1b06-46a7-ac38-d5505f4ceb72   # Burst of Distinct OAST or Request-Capture Subdomains (macOS)
         yara:
           - yara-macos-coinminer-strings   # XMRig miner presence in Mach-O binaries (yara)
         ioc:

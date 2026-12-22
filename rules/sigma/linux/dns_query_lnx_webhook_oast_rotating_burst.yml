@@ -1,0 +1,49 @@
+title: Burst of Distinct OAST or Request-Capture Subdomains (Linux)
+id: 51f541c0-01ad-42d8-9f78-60c4d58c78b9
+status: experimental
+description: >
+  Detects a single Linux process resolving at least five distinct subdomains
+  under the same OAST or request-capture registered domain within five minutes.
+  Autonomous offensive frameworks and blind-RCE exfiltration loops rotate unique
+  per-command subdomains across interactsh, oastify, dnslog or webhook services.
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+  - https://attack.mitre.org/techniques/T1102/002/
+  - https://attack.mitre.org/techniques/T1048/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.exfiltration
+  - attack.t1102.002
+  - attack.t1048.003
+generate: true
+correlation:
+  type: value_count
+  rules:
+    - 16536135-1126-4298-9dad-0557008ae5b6
+  group-by:
+    - QueryRegisteredDomain
+    - Image
+  timespan: 5m
+  condition:
+    field: QueryName
+    gte: 5
+falsepositives:
+  - Authorized automated security scanners (Nuclei/Burp Collaborator) running on the host.
+level: high
+rustinel:
+  min_engine: '1.11.0'
+  telemetry: [dns_query]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: Live bursts need multiple unique external DNS lookups under a public suffix with reliable attribution. Pinned-engine replay verifies grouping, distinctness and window boundaries.
+  tuning:
+    - surface: condition.gte, timespan
+      guidance: Exclude authorized security-scanner hosts by host policy rather than raising the distinct-subdomain threshold.
+  negatives:
+    - reason: Repeated lookups of the same OAST subdomain do not count as distinct names
+      fields:
+        QueryName: abc123.oast.fun
+        Image: '/usr/bin/curl'
+        count: 10

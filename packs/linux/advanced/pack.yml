@@ -136,6 +136,9 @@ rules:
           - 776dce23-abe1-4568-8c2a-2042cfa7dbb0   # SUID or SGID Binary Executed Under a Web Server (Linux)
           - 21386c04-ea97-42bf-8402-9ed2f512569b   # Binary or Script Executed From Staging Path Under a Web Server (Linux)
           - 977ec650-622c-48b9-a300-650bf296b674   # Interactive PTY or TTY Shell Spawned Under a Web or Database Service (Linux)
+          - 16536135-1126-4298-9dad-0557008ae5b6   # Request-Capture or OAST Service DNS Query From Unexpected Process (Linux)
+          - 51f541c0-01ad-42d8-9f78-60c4d58c78b9   # Burst of Distinct OAST or Request-Capture Subdomains (Linux)
+          - 3948bb24-ba50-4e20-a94d-85f77213ccce   # Shell or CLI Downloader Connecting to Cloud Instance Metadata Service (Linux)
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

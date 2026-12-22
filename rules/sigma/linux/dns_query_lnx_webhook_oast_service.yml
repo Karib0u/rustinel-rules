@@ -1,0 +1,61 @@
+title: Request-Capture or OAST Service DNS Query From Unexpected Process (Linux)
+id: 16536135-1126-4298-9dad-0557008ae5b6
+status: experimental
+description: >
+  Detects an attributed DNS lookup for webhook.site, interactsh or a similar
+  request-capture / OAST service from a process outside standard desktop
+  browsers. Complements command-line OAST rules by catching in-process HTTP
+  requests from PHP, Python, Node, Go or compiled binaries, DNS-based OAST
+  callbacks, and commands truncated past Linux's 512-byte argv cap.
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1102/002/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.exfiltration
+  - attack.t1102.002
+  - attack.t1567
+logsource:
+  category: dns_query
+  product: linux
+detection:
+  selection_domain:
+    QueryName|re: '(?i)^(?:[a-z0-9-]+\.)*(?:webhook\.site|requestcatcher\.com|requestbin\.(?:com|net)|pipedream\.net|beeceptor\.com|hookbin\.com|smee\.io|webhook-test\.com|postb\.in|interact\.sh|interactsh\.com|oast\.(?:pro|live|site|online|fun|me)|oastify\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|canarytokens\.com)\.?$'
+  selection_image:
+    Image|re: '\S'
+  filter_browser:
+    Image|re:
+      - '^/usr/bin/(?:firefox|firefox-esr|chromium|chromium-browser|google-chrome(?:-stable)?|microsoft-edge(?:-stable)?|brave-browser)$'
+      - '^/usr/lib/(?:firefox(?:-esr)?/firefox(?:-esr)?|chromium(?:-browser)?/chromium(?:-browser)?)$'
+      - '^/opt/(?:google/chrome/chrome|microsoft/msedge/msedge|brave\.com/brave/brave)$'
+  condition: all of selection_* and not filter_browser
+falsepositives:
+  - Developers testing webhooks from CLI tools and authorized security testing.
+level: medium
+rustinel:
+  telemetry: [dns_query]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: Pinned-engine replay verifies attributed OAST lookups, lookalikes, missing Image and browser exclusions without relying on external DNS reachability.
+  tuning:
+    - surface: filter_browser
+      guidance: Add anchored full executable paths for approved developer tooling on developer endpoints; do not exclude server runtimes or shells.
+  negatives:
+    - reason: Browser installed at its standard system path
+      fields:
+        QueryName: webhook.site
+        Image: '/usr/bin/firefox'
+    - reason: DNS query without process attribution
+      fields:
+        QueryName: abc123.oast.fun
+    - reason: Lookalike domain under another suffix
+      fields:
+        QueryName: webhook.site.example.com
+        Image: '/usr/bin/curl'
+    - reason: Lookalike prefix without subdomain dot
+      fields:
+        QueryName: notwebhook.site
+        Image: '/usr/bin/curl'
