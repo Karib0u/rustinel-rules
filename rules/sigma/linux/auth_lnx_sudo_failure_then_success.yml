@@ -57,5 +57,5 @@ rustinel:
         EventID: '8'
         Outcome: failure
         Reason: '3 incorrect password attempts'
-        SubjectUserName: alice
+        SubjectUserName: bob
         count: 2
