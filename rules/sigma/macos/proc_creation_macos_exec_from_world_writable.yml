@@ -22,7 +22,7 @@ references:
   - https://attack.mitre.org/techniques/T1059/004/
 author: rustinel-rules
 date: 2026-06-04
-modified: 2026-10-08
+modified: 2026-12-22
 tags:
   - attack.execution
   - attack.t1204.002
@@ -38,6 +38,7 @@ detection:
       - '/var/tmp/'
       - '/private/var/tmp/'
       - '/Users/Shared/'
+      - '/Volumes/'
   selection_downloads:
     Image|contains: '/Downloads/'
   filter_platform:

@@ -1,0 +1,47 @@
+title: LD_PRELOAD or LD_LIBRARY_PATH Pointing to User-Writable Path on Command Line (Linux)
+id: f60d1873-95d0-4587-ac2b-8397478aeac5
+status: experimental
+description: >
+  Detects LD_PRELOAD or LD_LIBRARY_PATH set on a command line to a world-writable
+  or user-writable staging path (/tmp, /var/tmp, /dev/shm, /home) to inject a
+  shared object into a target executable. Complements file_event monitoring of
+  /etc/ld.so.preload until rustinel#647 exposes launched loader env vars.
+references:
+  - https://attack.mitre.org/techniques/T1574/006/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1574.006
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    CommandLine|re: '\b(?:LD_PRELOAD|LD_LIBRARY_PATH)=["'']?(?:/tmp/|/var/tmp/|/dev/shm/|/run/shm/|/home/)'
+  condition: selection
+falsepositives:
+  - Developers debugging custom shared libraries from /home or /tmp.
+level: high
+rustinel:
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 for staging LD_PRELOAD
+    vs. standard /usr/lib paths.
+  tuning:
+    - surface: selection
+      guidance: Remove /home/ on developer workstations if local shared-library debugging is frequent.
+  negatives:
+    - reason: LD_LIBRARY_PATH pointing to /usr/local/lib
+      fields:
+        Image: /usr/bin/env
+        CommandLine: env LD_LIBRARY_PATH=/usr/local/lib/app /opt/app/bin/server
+    - reason: normal command without loader environment overrides
+      fields:
+        Image: /usr/bin/bash
+        CommandLine: bash -c 'echo hello'

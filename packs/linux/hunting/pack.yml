@@ -16,22 +16,28 @@ license: DRL-1.1
 extends:
   - linux-advanced
 attack_coverage:
+  - T1003.007
   - T1003.008
   - T1014
   - T1016
   - T1021
   - T1027
   - T1033
+  - T1037.004
   - T1046
+  - T1048
   - T1048.003
+  - T1053.002
   - T1053.003
   - T1057
   - T1059
   - T1059.004
   - T1059.006
+  - T1068
   - T1070.002
   - T1070.003
   - T1070.004
+  - T1070.006
   - T1071
   - T1071.004
   - T1078
@@ -59,6 +65,7 @@ attack_coverage:
   - T1546.004
   - T1547
   - T1547.006
+  - T1547.013
   - T1548
   - T1548.001
   - T1548.003
@@ -66,10 +73,14 @@ attack_coverage:
   - T1552.004
   - T1552.005
   - T1552.007
+  - T1553.004
   - T1556.003
+  - T1560.001
+  - T1562
   - T1562.001
   - T1562.004
   - T1562.012
+  - T1565.001
   - T1567
   - T1568
   - T1572
@@ -100,5 +111,7 @@ rules:
           - c2748ff3-92db-48b4-a0e4-cb73a092167a   # Command-Line Access to AI or Developer Credential Stores (Linux Hunting)
           - 13be6303-5914-4a13-919c-619c68f1a3d0   # Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Linux Hunting Base)
           - 12e17557-3152-49e2-b397-4a80a88e9924   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Linux Hunting)
+          - 684df3b0-f3c7-4d3c-a68f-399c110f7612   # Network Port or Host Scanning Tool Execution (Linux Hunting)
+          - a4653f1c-dd91-4d1c-b318-1c9733a5ab51   # Kernel Module Unload or File Timestomping on Sensitive Paths (Linux Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

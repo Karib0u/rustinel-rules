@@ -1,0 +1,62 @@
+title: Network Port or Host Scanning Tool Execution (Linux Hunting)
+id: 684df3b0-f3c7-4d3c-a68f-399c110f7612
+status: experimental
+description: >
+  Detects execution of active network scanners (nmap, masscan, zmap, fping),
+  netcat port-scan flags (nc -z), or inline shell /dev/tcp sweep loops on Linux.
+references:
+  - https://attack.mitre.org/techniques/T1046/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.t1046
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_scanner:
+    Image|endswith:
+      - '/nmap'
+      - '/masscan'
+      - '/zmap'
+      - '/fping'
+  selection_nc_scan:
+    Image|endswith:
+      - '/nc'
+      - '/nc.openbsd'
+      - '/nc.traditional'
+      - '/ncat'
+    CommandLine|re: '\s-[a-zA-Z]*z[a-zA-Z]*\s+'
+  selection_bash_sweep:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+    CommandLine|contains|all:
+      - 'for '
+      - '/dev/tcp/'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorized security scanning appliances, network troubleshooting, and
+    container readiness checks using nc -z against localhost.
+level: medium
+rustinel:
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across nmap, masscan,
+    nc -z, and bash /dev/tcp loops.
+  tuning:
+    - surface: selection_nc_scan
+      guidance: Exclude localhost health checks (127.0.0.1 / localhost) on container hosts.
+  negatives:
+    - reason: netcat connecting without scan flag
+      fields:
+        Image: /usr/bin/nc.openbsd
+        CommandLine: nc -h
+    - reason: standard bash loop without /dev/tcp
+      fields:
+        Image: /usr/bin/bash
+        CommandLine: bash -c 'for i in 1 2 3; do echo $i; done'

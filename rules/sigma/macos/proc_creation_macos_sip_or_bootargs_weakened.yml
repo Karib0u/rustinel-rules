@@ -1,0 +1,59 @@
+title: macOS System Integrity Protection, Boot Arguments, or Kernel Extension Load Attempt
+id: b8329f4f-1d53-4fef-8041-4ce7d1e32a8b
+status: experimental
+description: >
+  Detects attempts to weaken macOS platform security controls via csrutil
+  disable, nvram boot-args manipulation, or manual kernel-extension loading via
+  kextload or kmutil load.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://attack.mitre.org/techniques/T1547/006/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.persistence
+  - attack.t1562.001
+  - attack.t1547.006
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_csrutil:
+    Image|endswith: '/csrutil'
+    CommandLine|contains: 'disable'
+  selection_nvram:
+    Image|endswith: '/nvram'
+    CommandLine|contains: 'boot-args='
+  selection_kext:
+    Image|endswith:
+      - '/kextload'
+      - '/kmutil'
+    CommandLine|contains:
+      - 'kextload'
+      - ' load'
+  condition: 1 of selection_*
+falsepositives:
+  - macOS kernel/driver developers modifying boot-args or loading test kexts on
+    dedicated lab systems.
+level: high
+rustinel:
+  roles: [workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Disabling SIP or modifying nvram boot-args cannot be executed on hosted
+    macOS CI runners; verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: selection_nvram
+      guidance: Scope out dedicated macOS kernel-development lab machines by host role.
+  negatives:
+    - reason: checking SIP status with csrutil status
+      fields:
+        Image: /usr/bin/csrutil
+        CommandLine: csrutil status
+    - reason: printing nvram variables without setting boot-args
+      fields:
+        Image: /usr/sbin/nvram
+        CommandLine: nvram -p

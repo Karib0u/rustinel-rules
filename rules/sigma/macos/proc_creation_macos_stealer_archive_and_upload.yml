@@ -1,0 +1,59 @@
+title: Stealer Archive Staging or Exfiltration Upload From Temp Path (macOS)
+id: 9fdb9baa-2239-40e0-93c9-cf4c50039330
+status: experimental
+description: >
+  Detects macOS infostealer collection and exfiltration patterns: ditto -c -k or
+  zip archiving into /tmp or /var/tmp from sensitive user directories, or curl
+  uploading an archive (-F, --data-binary, -T) directly from /tmp or /var/tmp.
+references:
+  - https://attack.mitre.org/techniques/T1560/001/
+  - https://attack.mitre.org/techniques/T1041/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.collection
+  - attack.exfiltration
+  - attack.t1560.001
+  - attack.t1041
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_ditto_zip:
+    Image|endswith:
+      - '/ditto'
+      - '/zip'
+    CommandLine|contains:
+      - '/tmp/'
+      - '/private/tmp/'
+      - '/var/tmp/'
+    CommandLine|re: '(?i)(?:Keychains|Application Support|Desktop|Documents|/\.ssh|/\.aws|out\.zip)'
+  selection_curl_upload_flag:
+    Image|endswith: '/curl'
+    CommandLine|re: '(?:\s|^)(?:-F|--form|--data-binary|-T|--upload-file)\s+'
+  selection_curl_upload_path:
+    CommandLine|re: '(?i)(?:/tmp/|/private/tmp/|/var/tmp/)[^\s"'']+\.(?:zip|tar\.gz|tgz|7z)'
+  condition: selection_ditto_zip or (selection_curl_upload_flag and selection_curl_upload_path)
+falsepositives:
+  - Diagnostic support-bundle scripts archiving temporary logs and uploading them.
+level: high
+rustinel:
+  roles: [workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 for ditto/zip secret
+    staging and curl temp-archive uploads.
+  tuning:
+    - surface: ParentImage
+      guidance: Exclude approved crash-reporter or support-bundle tools by full anchored ParentImage path.
+  negatives:
+    - reason: curl downloading a package into /tmp
+      fields:
+        Image: /usr/bin/curl
+        CommandLine: curl -fsSL https://example.com/tool.zip -o /tmp/tool.zip
+    - reason: ditto copying an application bundle into /Applications
+      fields:
+        Image: /usr/bin/ditto
+        CommandLine: ditto /Volumes/App/Tool.app /Applications/Tool.app
