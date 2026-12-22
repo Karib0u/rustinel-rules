@@ -1,0 +1,54 @@
+title: Rapid Iterative Script Staging Burst in World-Writable Directory (Linux Hunting)
+id: 563a61d2-3468-4ad3-a549-3dd53eac149a
+status: experimental
+description: >
+  Detects a single process image creating or modifying at least four distinct
+  script files in /tmp, /var/tmp, or /dev/shm within ten minutes. Autonomous
+  offensive agents routinely iterate through edit-run-fail-rewrite payload cycles
+  in staging directories within minutes.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1059/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.defense-evasion
+  - attack.t1059
+correlation:
+  type: value_count
+  rules:
+    - e9b78c97-7512-4cb2-ad75-597456250526
+  group-by:
+    - Image
+  timespan: 10m
+  condition:
+    field: TargetFilename
+    gte: 4
+falsepositives:
+  - CI/CD runners, container builds, and automated integration tests writing
+    multiple temporary scripts.
+level: medium
+rustinel:
+  min_engine: '1.10.0'
+  roles: [server, workstation]
+  telemetry: [file_event]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Value-count threshold, image grouping, and window expiry verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise the distinct-file count or exclude CI runner images on the base rule.
+  negatives:
+    - reason: the same temporary script rewritten ten times
+      fields:
+        Image: /usr/bin/bash
+        TargetFilename: /tmp/stage.sh
+        count: 10
+    - reason: three distinct scripts written, one below threshold
+      fields:
+        Image: /usr/bin/bash
+        TargetFilename: /tmp/stage1.sh
+        count: 3

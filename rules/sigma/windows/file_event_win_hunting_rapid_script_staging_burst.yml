@@ -1,0 +1,53 @@
+title: Rapid Iterative Script Staging Burst in Writable Directory (Windows Hunting)
+id: b7a6f03c-b574-4f8b-8fa0-281126df6928
+status: experimental
+description: >
+  Detects a single process image creating or modifying at least four distinct
+  script files in ProgramData, Users\Public, AppData\Local\Temp, or Windows\Temp
+  within ten minutes. Targets autonomous edit-run-fail-rewrite stealer and
+  payload staging loops such as SerDia's rapid VBS/PowerShell iterations.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1059/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.defense-evasion
+  - attack.t1059
+correlation:
+  type: value_count
+  rules:
+    - 9c21cfd0-a7d0-473b-a12a-8673bf9604ac
+  group-by:
+    - Image
+  timespan: 10m
+  condition:
+    field: TargetFilename
+    gte: 4
+falsepositives:
+  - Software installers, CI agents, and developer toolchains staging temporary scripts.
+level: medium
+rustinel:
+  min_engine: '1.10.0'
+  roles: [workstation, server]
+  telemetry: [file_event]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Value-count threshold, image grouping, and window expiry verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise the distinct-file count or exclude verified software updaters on the base rule.
+  negatives:
+    - reason: the same script overwritten repeatedly
+      fields:
+        Image: 'C:\Program Files\Vendor\Updater.exe'
+        TargetFilename: 'C:\ProgramData\zz9911v1.vbs'
+        count: 10
+    - reason: three distinct scripts written, one below threshold
+      fields:
+        Image: 'C:\Program Files\Vendor\Updater.exe'
+        TargetFilename: 'C:\ProgramData\zz9911v1.vbs'
+        count: 3

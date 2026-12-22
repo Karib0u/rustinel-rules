@@ -1,0 +1,88 @@
+title: Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Linux Hunting Base)
+id: 13be6303-5914-4a13-919c-619c68f1a3d0
+status: experimental
+description: >
+  Correlation feeder for internal-network fan-out hunting on Linux. Matches
+  outbound connections to RFC1918 addresses initiated either by a binary in a
+  world-writable staging path (/tmp, /var/tmp, /dev/shm) or by a shell or
+  scripting runtime connecting to common lateral-movement and database ports.
+  Standalone alerting is suppressed by informational severity. Note that Linux
+  eBPF drops ECONNREFUSED attempts, so only established connects are counted.
+references:
+  - https://attack.mitre.org/techniques/T1046/
+  - https://attack.mitre.org/techniques/T1021/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.lateral-movement
+  - attack.t1046
+  - attack.t1021
+logsource:
+  category: network_connection
+  product: linux
+detection:
+  selection_rfc1918:
+    Initiated: 'true'
+    DestinationIp|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+  selection_staging:
+    Image|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+  selection_lolbin_lateral:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/python'
+      - '/python3'
+      - '/perl'
+      - '/ruby'
+      - '/nc'
+      - '/ncat'
+      - '/socat'
+      - '/curl'
+    DestinationPort:
+      - 22
+      - 445
+      - 3389
+      - 5985
+      - 5986
+      - 3306
+      - 5432
+      - 6379
+      - 6443
+  condition: selection_rfc1918 and (selection_staging or selection_lolbin_lateral)
+falsepositives:
+  - Internal monitoring scripts, Ansible control nodes, and database health checks.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [network_connection]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the internal lateral fan-out replay suite.
+  tuning:
+    - surface: selection_lolbin_lateral
+      guidance: Exclude authorized management hosts or monitoring scripts by full Image path or DestinationIp CIDR.
+  negatives:
+    - reason: an application server connecting to an internal Postgres port
+      fields:
+        Image: /usr/bin/java
+        DestinationIp: '10.0.0.15'
+        DestinationPort: '5432'
+        Initiated: true
+        ProcessId: '4100'
+    - reason: curl connecting to a public HTTPS address
+      fields:
+        Image: /usr/bin/curl
+        DestinationIp: '93.184.216.34'
+        DestinationPort: '443'
+        Initiated: true
+        ProcessId: '4101'

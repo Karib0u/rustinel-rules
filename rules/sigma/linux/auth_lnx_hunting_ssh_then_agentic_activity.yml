@@ -1,0 +1,58 @@
+title: SSH Login Followed by Rapid Discovery, OAST, or Cloud Metadata Activity (Hunting)
+id: 257602ed-63d9-4403-9e9e-38b26044efaa
+status: experimental
+description: >
+  Correlates an accepted remote SSH login (auth_log EventID 1) followed within ten
+  minutes by batched host discovery, OAST/webhook CLI callbacks, or cloud
+  instance-metadata credential requests under the same user account. Extends
+  post-compromise chaining from web servers to stolen-credential SSH footholds.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1078/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.discovery
+  - attack.credential-access
+  - attack.t1078
+  - attack.t1082
+  - attack.t1552.005
+correlation:
+  type: temporal_ordered
+  rules:
+    - dccee15f-23b1-49a5-bb83-5b5f513d104c
+    - 66563929-7584-4144-83f4-348ecce771d4
+  aliases:
+    Actor:
+      dccee15f-23b1-49a5-bb83-5b5f513d104c: TargetUserName
+      66563929-7584-4144-83f4-348ecce771d4: User
+  group-by:
+    - Actor
+  timespan: 10m
+  condition:
+    gte: 2
+falsepositives:
+  - Configuration-management or inventory accounts connecting over SSH and running
+    inline host-collection commands.
+level: high
+rustinel:
+  min_engine: '1.12.0'
+  roles: [server]
+  telemetry: [auth_log, process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Cross-source auth_log and process_creation correlation verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: timespan
+      guidance: Shorten to 5m on servers with frequent administrative SSH logins.
+  negatives:
+    - reason: a remote SSH login without follow-on discovery, OAST, or IMDS commands
+      fields:
+        EventID: '1'
+        Outcome: success
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+        count: 3

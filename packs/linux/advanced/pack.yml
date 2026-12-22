@@ -28,6 +28,7 @@ attack_coverage:
   - T1070.004
   - T1071
   - T1071.004
+  - T1078
   - T1090
   - T1095
   - T1098
@@ -139,6 +140,12 @@ rules:
           - 16536135-1126-4298-9dad-0557008ae5b6   # Request-Capture or OAST Service DNS Query From Unexpected Process (Linux)
           - 51f541c0-01ad-42d8-9f78-60c4d58c78b9   # Burst of Distinct OAST or Request-Capture Subdomains (Linux)
           - 3948bb24-ba50-4e20-a94d-85f77213ccce   # Shell or CLI Downloader Connecting to Cloud Instance Metadata Service (Linux)
+          - dccee15f-23b1-49a5-bb83-5b5f513d104c   # SSH Authentication Accepted From a Remote Address
+          - 851af387-bc32-44d0-a46e-d33a01231330   # SSH Authentication Attempt for Invalid User From a Remote Address
+          - 477edf63-d320-4ca2-b303-be0f5dd19f20   # SSH Invalid-User Probe Followed by Successful Login From Same Address
+          - 7a74f02c-7335-4d54-a50f-5c4a4edfba96   # Sudo Authentication Failed After Incorrect Password Attempts
+          - 6201c8e7-a591-4df5-a12d-2febf81bbe95   # Sudo Command Execution Succeeded
+          - f201bf68-e52f-4ebd-8865-ca3f7b3230e4   # Sudo Password Failure Burst Followed by Successful Sudo Execution
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

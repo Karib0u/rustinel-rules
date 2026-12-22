@@ -1,0 +1,66 @@
+title: Cloud or Kubernetes CLI Permission or Secret Query (Windows Hunting Base)
+id: 6f4acc61-bc9d-472e-9ba1-4041277e84ac
+status: experimental
+description: >
+  Correlation feeder for cloud and Kubernetes CLI enumeration bursts on Windows.
+  Matches aws, az, gcloud, kubectl, and oc invocations querying IAM, STS,
+  secrets, keyvault, or cluster permissions. Standalone alerting is suppressed by
+  informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1580/
+  - https://attack.mitre.org/techniques/T1552/007/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.credential-access
+  - attack.t1580
+  - attack.t1552.007
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_cli:
+    Image|endswith:
+      - '\aws.exe'
+      - '\az.cmd'
+      - '\gcloud.cmd'
+      - '\kubectl.exe'
+      - '\oc.exe'
+  selection_cmd_wrapper:
+    CommandLine|re: '(?i)(?:^|[\s"''&|])(?:aws|az|gcloud|kubectl|oc)(?:\.exe|\.cmd)?\s+'
+  selection_subcmd:
+    CommandLine|contains:
+      - ' iam '
+      - ' sts '
+      - ' secretsmanager '
+      - ' ssm '
+      - ' s3 '
+      - ' keyvault '
+      - ' ad '
+      - ' role '
+      - ' secrets '
+      - ' get secret'
+      - ' auth can-i'
+      - ' projects list'
+      - ' auth print-access-token'
+  condition: (selection_cli or selection_cmd_wrapper) and selection_subcmd
+falsepositives:
+  - DevOps workstations and CI/CD agents running cloud CLIs.
+level: informational
+rustinel:
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Windows cloud/K8s CLI burst replay suite.
+  tuning:
+    - surface: selection_subcmd
+      guidance: Exclude dedicated CI runner users on the correlation rule.
+  negatives:
+    - reason: checking the kubectl client version
+      fields:
+        Image: 'C:\Tools\kubectl.exe'
+        CommandLine: 'kubectl.exe version --client'
+        User: 'CORP\alice'

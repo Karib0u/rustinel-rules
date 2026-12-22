@@ -1,0 +1,59 @@
+title: SSH Authentication Attempt for Invalid User From a Remote Address
+id: 851af387-bc32-44d0-a46e-d33a01231330
+status: experimental
+description: >
+  Base rule for SSH enumeration-to-compromise correlation. Matches sshd invalid-user
+  lines (EventID 3, Outcome failure) from non-loopback addresses in Rustinel's Linux
+  authentication log (v1.12.0). Standalone alerting is suppressed by informational
+  severity.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    EventID: 3
+    Outcome: failure
+    SourceIp|cidr:
+      - '0.0.0.0/0'
+      - '::/0'
+  filter_loopback:
+    SourceIp|cidr:
+      - '127.0.0.0/8'
+      - '::1/128'
+      - '::ffff:127.0.0.0/104'
+  condition: selection and not filter_loopback
+falsepositives:
+  - Mistyped usernames on interactive SSH clients.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the SSH invalid-user-then-success
+    replay suite.
+  tuning:
+    - surface: filter_loopback
+      guidance: Exclude authorized vulnerability scanners by SourceIp.
+  negatives:
+    - reason: a failed password for an existing account
+      fields:
+        EventID: '2'
+        Outcome: failure
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+    - reason: an invalid-user probe from loopback
+      fields:
+        EventID: '3'
+        Outcome: failure
+        SourceIp: '127.0.0.1'
+        TargetUserName: oracle

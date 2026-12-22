@@ -22,6 +22,7 @@ attack_coverage:
   - T1003.003
   - T1003.006
   - T1014
+  - T1021
   - T1021.001
   - T1021.002
   - T1021.006
@@ -29,6 +30,7 @@ attack_coverage:
   - T1033
   - T1036.003
   - T1036.005
+  - T1046
   - T1047
   - T1048.003
   - T1053.005
@@ -104,6 +106,7 @@ attack_coverage:
   - T1552.002
   - T1552.004
   - T1552.005
+  - T1552.007
   - T1555.004
   - T1556
   - T1556.002
@@ -121,6 +124,7 @@ attack_coverage:
   - T1569.002
   - T1572
   - T1574.001
+  - T1580
 telemetry_requirements:
   - process_creation
   - image_load
@@ -154,5 +158,14 @@ rules:
           - 2dac89be-96fb-4d9d-8581-ccc4792edc3b   # Windows Logon Brute-Force Burst Against a Single Account
           - 87fc39b5-ff71-4f73-a066-fdf028dd81fb   # Windows Kerberos or NTLM Credential Validation Failure
           - a75a8646-5e33-4d9e-8c8a-d61c63053e41   # Windows Kerberos or NTLM Brute-Force Burst Against an Account
+          - 9c21cfd0-a7d0-473b-a12a-8673bf9604ac   # Script Written to User-Writable Staging Directory (Windows Hunting Base)
+          - b7a6f03c-b574-4f8b-8fa0-281126df6928   # Rapid Iterative Script Staging Burst in Writable Directory (Windows Hunting)
+          - 4f561889-915e-48cf-b850-fa9810d4e4af   # Web Server Ancestor Descendant Process (Windows Hunting Base)
+          - d6069871-eeb1-4c30-a0b9-08911fc3bd95   # Burst of Distinct Descendant Commands Below a Web Server (Windows Hunting)
+          - 6f4acc61-bc9d-472e-9ba1-4041277e84ac   # Cloud or Kubernetes CLI Permission or Secret Query (Windows Hunting Base)
+          - 5d9241ef-50df-4d63-9b02-911ff04bdbb2   # Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (Windows Hunting)
+          - cdc6b081-a88a-429e-99db-825ccb02af94   # Command-Line Access to AI or Developer Credential Stores (Windows Hunting)
+          - e5dcbdba-4c9a-4dd9-9ca4-5a3dd1332bb6   # Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Windows Hunting Base)
+          - b4fe7895-6540-4bd2-9381-a6606e4c8fe1   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Windows Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

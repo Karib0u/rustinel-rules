@@ -19,8 +19,10 @@ attack_coverage:
   - T1003.008
   - T1014
   - T1016
+  - T1021
   - T1027
   - T1033
+  - T1046
   - T1048.003
   - T1053.003
   - T1057
@@ -32,6 +34,7 @@ attack_coverage:
   - T1070.004
   - T1071
   - T1071.004
+  - T1078
   - T1082
   - T1090
   - T1095
@@ -62,6 +65,7 @@ attack_coverage:
   - T1552.001
   - T1552.004
   - T1552.005
+  - T1552.007
   - T1556.003
   - T1562.001
   - T1562.004
@@ -70,6 +74,7 @@ attack_coverage:
   - T1568
   - T1572
   - T1574.006
+  - T1580
   - T1610
   - T1611
   - T1620
@@ -84,5 +89,16 @@ rules:
         sigma:
           - 60718293-a4b5-46c7-8fd8-5b6c7d8e9fa6   # Execution from World-Writable / Temporary Directory (Hunting) (sigma)
           - 16d95dc2-6723-49f2-9d7a-4d86de50b19b   # Batched Host Discovery in One Shell Command (Hunting)
+          - 66563929-7584-4144-83f4-348ecce771d4   # Post-Login Rapid Discovery, OAST, or Cloud Metadata Command (Hunting Base)
+          - 257602ed-63d9-4403-9e9e-38b26044efaa   # SSH Login Followed by Rapid Discovery, OAST, or Cloud Metadata Activity (Hunting)
+          - e9b78c97-7512-4cb2-ad75-597456250526   # Script Written to World-Writable Staging Directory (Linux Hunting Base)
+          - 563a61d2-3468-4ad3-a549-3dd53eac149a   # Rapid Iterative Script Staging Burst in World-Writable Directory (Linux Hunting)
+          - f7eb89c2-a673-4781-afb1-b99ac8625057   # Web Server Ancestor Descendant Process (Linux Hunting Base)
+          - b9bf5ea9-9b1b-4714-a29d-fa84a283da2f   # Burst of Distinct Descendant Commands Below a Web Server (Linux Hunting)
+          - 00a148d7-c71f-4e8b-9c4c-9a9c8e34cbe8   # Cloud or Kubernetes CLI Permission or Secret Query (Linux Hunting Base)
+          - 83740bd2-29da-4242-aa04-61dae8dd00b4   # Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (Linux Hunting)
+          - c2748ff3-92db-48b4-a0e4-cb73a092167a   # Command-Line Access to AI or Developer Credential Stores (Linux Hunting)
+          - 13be6303-5914-4a13-919c-619c68f1a3d0   # Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Linux Hunting Base)
+          - 12e17557-3152-49e2-b397-4a80a88e9924   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Linux Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

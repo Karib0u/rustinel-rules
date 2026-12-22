@@ -1,0 +1,63 @@
+title: Post-Login Rapid Discovery, OAST, or Cloud Metadata Command (Hunting Base)
+id: 66563929-7584-4144-83f4-348ecce771d4
+status: experimental
+description: >
+  Correlation feeder for the SSH-followed-by-agentic-activity rule. Matches
+  command lines performing cloud instance-metadata credential queries,
+  request-capture/OAST callbacks, or multi-tool discovery one-liners. Standalone
+  alerting is suppressed by informational severity.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1082/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.credential-access
+  - attack.t1082
+  - attack.t1552.005
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_oast:
+    CommandLine|re: '(?i)(?:https?://|[a-z0-9_$\{\}\(\)-]+\.)(?:webhook\.site|oast\.(?:pro|live|site|online|fun|me)|oastify\.com|interact\.sh|interactsh\.com|burpcollaborator\.net|dnslog\.cn|ceye\.io|pipedream\.net|canarytokens\.com)(?:[/"''\s:;]|$)'
+  selection_imds_ip:
+    CommandLine|contains: '169.254.169.254'
+  selection_imds_path:
+    CommandLine|contains:
+      - 'security-credentials'
+      - 'identity-credentials'
+      - 'metadata/identity/oauth2/token'
+      - 'service-accounts'
+  selection_batched_shell:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/busybox'
+    CommandLine|re: '\s-[a-z]*c\s'
+    CommandLine|contains|all:
+      - 'uname'
+      - '/etc/passwd'
+  condition: selection_oast or (selection_imds_ip and selection_imds_path) or selection_batched_shell
+falsepositives:
+  - Inventory scripts and cloud diagnostic one-liners.
+level: informational
+rustinel:
+  roles: [server]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the post-SSH activity replay suite.
+  tuning:
+    - surface: selection_batched_shell
+      guidance: Exclude automated inventory accounts on the correlation rule or add trusted scripts here.
+  negatives:
+    - reason: an ordinary interactive shell command
+      fields:
+        Image: /usr/bin/bash
+        CommandLine: bash -c 'ls -la /var/log'
+        User: deploy
