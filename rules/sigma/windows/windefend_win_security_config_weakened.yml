@@ -1,0 +1,49 @@
+title: Microsoft Defender Security Protection Setting Weakened (5007)
+id: 4a848740-a97c-4521-9f34-4452f534cb8c
+status: experimental
+description: >
+  Detects Microsoft Defender Operational event 5007 modifying security-relevant
+  settings beyond exclusions: disabling behavior monitoring, IOAV scanning,
+  script scanning, block-at-first-seen, cloud protection (SpynetReporting), or
+  sample submission.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection_eid:
+    EventID: 5007
+  selection_disable_true:
+    NewValue|re: '(?i)\\(?:DisableBehaviorMonitoring|DisableIOAVProtection|DisableScriptScanning|DisableBlockAtFirstSeen|DisableOnAccessProtection|DisableScanOnRealtimeEnable)\s*=\s*0x1'
+  selection_cloud_off:
+    NewValue|re: '(?i)\\(?:SpynetReporting|SubmitSamplesConsent|PUAProtection)\s*=\s*0x0'
+  condition: selection_eid and (selection_disable_true or selection_cloud_off)
+falsepositives:
+  - Planned endpoint-security policy changes deployed via Intune or GPO.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [windefend]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without weakening
+    Defender protection on hosted CI runners.
+  tuning:
+    - surface: NewValue
+      guidance: Exclude specific settings only if intentionally disabled by corporate policy (for example SubmitSamplesConsent).
+  negatives:
+    - reason: enabling behavior monitoring (DisableBehaviorMonitoring = 0x0)
+      fields:
+        EventID: '5007'
+        NewValue: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DisableBehaviorMonitoring = 0x0'
+    - reason: routine signature update interval change
+      fields:
+        EventID: '5007'
+        NewValue: 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureUpdateInterval = 0x8'

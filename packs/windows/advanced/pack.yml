@@ -45,6 +45,7 @@ attack_coverage:
   - T1070.001
   - T1070.004
   - T1071.004
+  - T1078.002
   - T1090
   - T1090.001
   - T1098
@@ -63,6 +64,7 @@ attack_coverage:
   - T1189
   - T1190
   - T1197
+  - T1204
   - T1204.002
   - T1204.004
   - T1218
@@ -72,10 +74,12 @@ attack_coverage:
   - T1218.010
   - T1218.011
   - T1484
+  - T1484.001
   - T1486
   - T1490
   - T1496
   - T1496.001
+  - T1505.001
   - T1505.003
   - T1543.003
   - T1546.003
@@ -258,6 +262,21 @@ rules:
           - 74180d9b-3ebd-4a01-b8b5-fdc96f3a3b64   # Microsoft Office Macro or Protected View Security Lowered via Registry
           - d314d552-7f0f-4236-bd0e-32dd2ed81ad7   # Windows Root Certificate Store, Proxy, or DNS Settings Tampered via CLI
           - bd8d195d-6d7e-44db-a4d2-a77afdaabd17   # Remote MSI Package, CHM Payload, or Outlook Attachment Executed
+          - fc6f3f22-f0b9-4a4d-a80c-e085e50c679d   # Windows Audit Policy Changed by Non-SYSTEM Account (4719)
+          - 6192693a-5bad-47ab-91e6-7cc1661c6566   # Active Directory GPO or AdminSDHolder Attribute Modified (5136)
+          - c0420210-3818-47e3-bc64-c12e26ca6ceb   # User Account Control Weakened for AS-REP Roasting or Password Not Required (4738)
+          - d76890f3-9f27-4338-b7f2-7ba88a9bd8cf   # Account Renamed to or From Machine-Account Trailing Dollar Sign (4781)
+          - b20578ec-0e8a-47b3-8507-7ff4236c448d   # SMB Administrative Share Executable Write or Remote Service Control Pipe Access (5145)
+          - 311725c4-0d6f-4fd3-ac49-ce9b077e2252   # Windows Filtering Platform Filter Added to Block Security Telemetry (5447)
+          - 0db324ef-edc8-445e-b03c-7695ce23c807   # Microsoft Defender Malware Detection or Remediation (1116/1117)
+          - ed344b5e-43dd-4763-bca9-e517dd8ad718   # Microsoft Defender Behavior Monitoring Detection or Real-Time Protection Failure (1015/3002)
+          - 4a848740-a97c-4521-9f34-4452f534cb8c   # Microsoft Defender Security Protection Setting Weakened (5007)
+          - fca305ad-40da-485d-9b85-126b5bb960ef   # Active Directory NTDS Database Opened Outside NTDS Folder (ESENT IFM Copy)
+          - 58d25536-fe5e-4074-984d-f5b36e01b375   # Microsoft SQL Server xp_cmdshell Enabled or Executed
+          - bf7d0794-498d-4d55-8e0c-9cdd1abdf33e   # Microsoft Exchange Control Panel Exploitation Activity (ProxyShell / ECP Event 4)
+          - a968992b-66da-492b-ad77-147a094226ef   # Security or EDR Product Uninstalled via MsiInstaller (1034/11724)
+          - 62855761-2c8e-42de-b986-00e5e5a4c8d0   # Windows Backup Catalog Deleted (Application Event 524)
+          - df5c3692-184b-4942-9a96-6ebab2d5af9c   # WMI Provider Loaded From User-Writable Path (5857)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

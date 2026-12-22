@@ -1,0 +1,62 @@
+title: Temporary WMI Event Consumer Registered (5860 Hunting)
+id: 624de03e-69f8-4fd9-8946-577541234175
+status: experimental
+description: >
+  Detects WMI-Activity Operational event 5860 registering a temporary WMI event
+  consumer querying process starts, logon sessions, or registry changes outside
+  routine local SYSTEM namespaces. Temporary consumers are used for in-memory
+  event-driven triggers and stealthy monitoring.
+references:
+  - https://attack.mitre.org/techniques/T1047/
+  - https://attack.mitre.org/techniques/T1546/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1047
+  - attack.t1546.003
+logsource:
+  product: windows
+  service: wmi
+detection:
+  selection:
+    EventID: 5860
+    Query|contains:
+      - 'Win32_ProcessStartTrace'
+      - 'Win32_Process'
+      - 'Win32_LogonSession'
+      - 'RegistryKeyChangeEvent'
+      - 'RegistryValueChangeEvent'
+  filter_system:
+    User:
+      - 'NT AUTHORITY\SYSTEM'
+      - 'NT AUTHORITY\LOCAL SERVICE'
+      - 'NT AUTHORITY\NETWORK SERVICE'
+  condition: selection and not filter_system
+falsepositives:
+  - Monitoring agents, sysadmin PowerShell scripts, and developer tools using
+    Register-WmiEvent or Register-CimIndicationEvent.
+level: medium
+rustinel:
+  roles: [workstation, server]
+  telemetry: [wmi_event]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across suspicious
+    user-registered temporary consumers and SYSTEM service exclusions.
+  tuning:
+    - surface: User
+      guidance: Exclude approved endpoint-monitoring service accounts by User.
+  negatives:
+    - reason: SYSTEM registering a temporary WMI process monitor
+      fields:
+        EventID: '5860'
+        User: 'NT AUTHORITY\SYSTEM'
+        Query: 'SELECT * FROM Win32_ProcessStartTrace'
+    - reason: non-security WMI query for power state changes
+      fields:
+        EventID: '5860'
+        User: 'CORP\alice'
+        Query: 'SELECT * FROM Win32_PowerManagementEvent'

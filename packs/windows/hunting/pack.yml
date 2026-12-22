@@ -34,6 +34,7 @@ attack_coverage:
   - T1046
   - T1047
   - T1048.003
+  - T1052.001
   - T1053.002
   - T1053.005
   - T1055
@@ -52,6 +53,7 @@ attack_coverage:
   - T1070.006
   - T1071.004
   - T1078
+  - T1078.002
   - T1090
   - T1090.001
   - T1098
@@ -74,6 +76,8 @@ attack_coverage:
   - T1189
   - T1190
   - T1197
+  - T1200
+  - T1204
   - T1204.002
   - T1204.004
   - T1218
@@ -85,10 +89,12 @@ attack_coverage:
   - T1219
   - T1482
   - T1484
+  - T1484.001
   - T1486
   - T1490
   - T1496
   - T1496.001
+  - T1505.001
   - T1505.003
   - T1543.003
   - T1546.003
@@ -177,5 +183,10 @@ rules:
           - cdc6b081-a88a-429e-99db-825ccb02af94   # Command-Line Access to AI or Developer Credential Stores (Windows Hunting)
           - e5dcbdba-4c9a-4dd9-9ca4-5a3dd1332bb6   # Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Windows Hunting Base)
           - b4fe7895-6540-4bd2-9381-a6606e4c8fe1   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Windows Hunting)
+          - 74601a43-1664-43e7-bc82-4bced245fc4d   # External Storage or USB Device Recognized (6416 Hunting)
+          - 6c15430f-cb9a-47fa-916f-67001107c42a   # Successful Remote Windows Logon From Non-Loopback IP (Base)
+          - 30a7e552-099b-4ce4-bf66-08a4c73d69db   # Failed Remote Windows Logon Followed by Successful Remote Logon From Same IP (Hunting)
+          - 10490e4b-c66c-408c-bc82-8f6f6da3295d   # Microsoft Defender Quarantined Item Restored (1009 Hunting)
+          - 624de03e-69f8-4fd9-8946-577541234175   # Temporary WMI Event Consumer Registered (5860 Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

@@ -1,0 +1,53 @@
+title: Microsoft Exchange Control Panel Exploitation Activity (ProxyShell / ECP Event 4)
+id: bf7d0794-498d-4d55-8e0c-9cdd1abdf33e
+status: experimental
+description: >
+  Detects Microsoft Exchange Control Panel (ECP) Application log Event 4
+  containing exploitation indicators associated with ProxyShell, ProxyLogon, or
+  abusive ECP cmdlets (Set-OabVirtualDirectory, New-MailboxExportRequest,
+  script/eval payloads, or malformed Request.Url/InvalidOperationException).
+references:
+  - https://attack.mitre.org/techniques/T1190/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1190
+  - attack.t1505.003
+logsource:
+  product: windows
+  service: application
+detection:
+  selection:
+    Provider_Name: 'MSExchange Control Panel'
+    EventID: 4
+    Data|contains:
+      - 'Set-OabVirtualDirectory'
+      - 'New-MailboxExportRequest'
+      - 'ExternalUrl'
+      - 'script language='
+      - 'InvalidOperationException'
+      - 'autodiscover.json'
+  condition: selection
+falsepositives:
+  - Transient Exchange ECP administrative UI errors containing InvalidOperationException.
+level: high
+rustinel:
+  roles: [server]
+  telemetry: [application]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Requires an on-premises Microsoft Exchange server; verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: Data
+      guidance: Remove InvalidOperationException if routine ECP UI errors occur on your Exchange server.
+  negatives:
+    - reason: routine ECP startup or benign error unrelated to exploitation
+      fields:
+        Provider_Name: 'MSExchange Control Panel'
+        EventID: '4'
+        Data: 'Standard ECP session timeout for user alice@corp.local'
