@@ -1,0 +1,61 @@
+title: Sudo Password Failure Burst Followed by Successful Sudo Execution
+id: f201bf68-e52f-4ebd-8865-ca3f7b3230e4
+status: experimental
+description: >
+  Detects a user failing classic sudo authentication after repeated incorrect
+  password attempts (EventID 8) and then executing a sudo command successfully
+  (EventID 7) within ten minutes in Rustinel's Linux authentication log (v1.12.0).
+  Indicates credential guessing against a local account's sudo password that
+  subsequently succeeded. The engine evaluates temporal_ordered at one-second
+  granularity, so both events must occur in distinct seconds.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://attack.mitre.org/techniques/T1548/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.privilege-escalation
+  - attack.t1110
+  - attack.t1548.003
+correlation:
+  type: temporal_ordered
+  rules:
+    - 7a74f02c-7335-4d54-a50f-5c4a4edfba96
+    - 6201c8e7-a591-4df5-a12d-2febf81bbe95
+  group-by:
+    - SubjectUserName
+  timespan: 10m
+  condition:
+    gte: 2
+falsepositives:
+  - An administrator who forgets their password for three tries and then retrieves
+    it from a password manager.
+level: medium
+rustinel:
+  min_engine: '1.12.0'
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Covered by offline replay against Rustinel v1.13.0 for ordering, user grouping,
+    and window expiry without modifying host PAM or sudoers policy.
+  tuning:
+    - surface: timespan
+      guidance: Shorten the window on interactive developer workstations where typos are more common.
+  negatives:
+    - reason: routine successful sudo commands with no preceding password lockout
+      fields:
+        EventID: '7'
+        Outcome: success
+        SubjectUserName: alice
+        COMMAND: '/usr/bin/apt update'
+        count: 3
+    - reason: failed sudo attempts without a subsequent success
+      fields:
+        EventID: '8'
+        Outcome: failure
+        Reason: '3 incorrect password attempts'
+        SubjectUserName: alice
+        count: 2

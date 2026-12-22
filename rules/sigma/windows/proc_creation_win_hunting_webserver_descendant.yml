@@ -1,0 +1,69 @@
+title: Web Server Ancestor Descendant Process (Windows Hunting Base)
+id: 4f561889-915e-48cf-b850-fa9810d4e4af
+status: experimental
+description: >
+  Correlation feeder for web-ancestor descendant command bursts on Windows.
+  Matches child and grandchild processes whose AncestorImages includes a web or
+  application server binary, excluding the web server workers themselves.
+  Standalone alerting is suppressed by informational severity.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.003
+  - attack.t1059
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\nginx.exe'
+      - '\php-cgi.exe'
+      - '\tomcat7.exe'
+      - '\tomcat8.exe'
+      - '\tomcat9.exe'
+      - '\tomcat10.exe'
+      - '\java.exe'
+      - '\node.exe'
+      - '\dotnet.exe'
+  filter_server_worker:
+    Image|endswith:
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\nginx.exe'
+      - '\php-cgi.exe'
+  condition: selection_ancestor and not filter_server_worker
+falsepositives:
+  - Web applications and CI agents that spawn helper utilities per request.
+level: informational
+rustinel:
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Windows web-ancestor descendant
+    burst replay suite.
+  tuning:
+    - surface: filter_server_worker
+      guidance: Add full paths of legitimate high-frequency helper binaries.
+  negatives:
+    - reason: an IIS worker process spawning itself
+      fields:
+        Image: 'C:\Windows\System32\inetsrv\w3wp.exe'
+        CommandLine: 'w3wp.exe -ap DefaultAppPool'
+        AncestorImages: ['C:\Windows\System32\inetsrv\w3wp.exe']
+        User: 'IIS APPPOOL\DefaultAppPool'
+    - reason: a command started from an interactive desktop shell
+      fields:
+        Image: 'C:\Windows\System32\whoami.exe'
+        CommandLine: 'whoami'
+        AncestorImages: ['C:\Windows\System32\cmd.exe', 'C:\Windows\explorer.exe']
+        User: 'CORP\alice'

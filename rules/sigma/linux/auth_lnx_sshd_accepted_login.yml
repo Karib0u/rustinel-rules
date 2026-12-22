@@ -1,0 +1,59 @@
+title: SSH Authentication Accepted From a Remote Address
+id: dccee15f-23b1-49a5-bb83-5b5f513d104c
+status: experimental
+description: >
+  Base rule for SSH authentication correlations. Matches sshd accepted logins
+  (EventID 1, Outcome success) from non-loopback remote addresses in Rustinel's
+  Linux authentication log (v1.12.0). Standalone alerting is suppressed by
+  informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.t1078
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    EventID: 1
+    Outcome: success
+    SourceIp|cidr:
+      - '0.0.0.0/0'
+      - '::/0'
+  filter_loopback:
+    SourceIp|cidr:
+      - '127.0.0.0/8'
+      - '::1/128'
+      - '::ffff:127.0.0.0/104'
+  condition: selection and not filter_loopback
+falsepositives:
+  - Normal remote SSH administration.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through replay suites for SSH failure-then-success
+    and post-SSH activity correlations.
+  tuning:
+    - surface: filter_loopback
+      guidance: Add bastion or automation addresses only if they should be excluded from all SSH correlations.
+  negatives:
+    - reason: a failed SSH password login
+      fields:
+        EventID: '2'
+        Outcome: failure
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+    - reason: an SSH login from loopback
+      fields:
+        EventID: '1'
+        Outcome: success
+        SourceIp: '127.0.0.1'
+        TargetUserName: deploy

@@ -48,6 +48,8 @@ attack_coverage:
   - T1546.004
   - T1547.015
   - T1548.006
+  - T1552.001
+  - T1552.007
   - T1553.001
   - T1553.004
   - T1555
@@ -60,6 +62,7 @@ attack_coverage:
   - T1568
   - T1572
   - T1574.006
+  - T1580
 telemetry_requirements:
   - process_creation
   - dns_query
@@ -110,6 +113,9 @@ rules:
           - 3a48105d-a235-496a-b094-f413c1552115   # Scripted Clipboard Read via pbpaste or osascript (macOS) (sigma)
           - 93fb9e4a-2e3d-45a9-9019-348fe55454a3   # Request-Capture or OAST Service DNS Query From Unexpected Process (macOS)
           - 5ac7afab-1b06-46a7-ac38-d5505f4ceb72   # Burst of Distinct OAST or Request-Capture Subdomains (macOS)
+          - 3202c149-f5e2-41f8-8ea8-245ba3bf72f1   # Cloud or Kubernetes CLI Permission or Secret Query (macOS Base)
+          - 60572958-39dd-4581-811d-dfffebcd4a7f   # Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (macOS)
+          - 34a614d2-4846-44fa-b7dc-dc9503af1490   # Command-Line Access to AI or Developer Credential Stores (macOS)
         yara:
           - yara-macos-coinminer-strings   # XMRig miner presence in Mach-O binaries (yara)
         ioc:

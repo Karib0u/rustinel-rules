@@ -1,0 +1,85 @@
+title: Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Windows Hunting Base)
+id: e5dcbdba-4c9a-4dd9-9ca4-5a3dd1332bb6
+status: experimental
+description: >
+  Correlation feeder for internal-network fan-out hunting on Windows. Matches
+  outbound connections to RFC1918 addresses initiated either by a binary in a
+  staging directory (ProgramData, Users\Public, AppData\Local\Temp, Windows\Temp)
+  or by a shell/scripting LOLBin connecting to SSH, SMB, RDP, WinRM, database,
+  Redis, or Kubernetes API ports. Standalone alerting is suppressed by
+  informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1046/
+  - https://attack.mitre.org/techniques/T1021/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.lateral-movement
+  - attack.t1046
+  - attack.t1021
+logsource:
+  category: network_connection
+  product: windows
+detection:
+  selection_rfc1918:
+    Initiated: 'true'
+    DestinationIp|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+  selection_staging:
+    Image|contains:
+      - '\ProgramData\'
+      - '\Users\Public\'
+      - '\AppData\Local\Temp\'
+      - '\Windows\Temp\'
+  selection_lolbin_lateral:
+    Image|endswith:
+      - '\cmd.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\python.exe'
+      - '\curl.exe'
+    DestinationPort:
+      - 22
+      - 445
+      - 3389
+      - 5985
+      - 5986
+      - 3306
+      - 5432
+      - 6379
+      - 6443
+  condition: selection_rfc1918 and (selection_staging or selection_lolbin_lateral)
+falsepositives:
+  - Administrative PowerShell remoting scripts and internal health monitors.
+level: informational
+rustinel:
+  roles: [workstation, server]
+  telemetry: [network_connection]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Windows internal lateral fan-out
+    replay suite.
+  tuning:
+    - surface: selection_lolbin_lateral
+      guidance: Exclude authorized management tools by full Image path.
+  negatives:
+    - reason: an enterprise backup client connecting to SMB
+      fields:
+        Image: 'C:\Program Files\Backup\agent.exe'
+        DestinationIp: '10.0.1.20'
+        DestinationPort: '445'
+        Initiated: true
+        ProcessId: '5200'
+    - reason: PowerShell connecting to a public HTTPS host
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        DestinationIp: '93.184.216.34'
+        DestinationPort: '443'
+        Initiated: true
+        ProcessId: '5201'

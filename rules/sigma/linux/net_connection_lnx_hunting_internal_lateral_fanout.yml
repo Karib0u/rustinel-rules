@@ -1,0 +1,53 @@
+title: Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Linux Hunting)
+id: 12e17557-3152-49e2-b397-4a80a88e9924
+status: experimental
+description: >
+  Detects a single Linux process initiating connections to at least five distinct
+  RFC1918 hosts within two minutes from a staging path or from a shell/scripting
+  runtime targeting SSH, SMB, RDP, WinRM, database, Redis, or Kubernetes API ports.
+references:
+  - https://attack.mitre.org/techniques/T1046/
+  - https://attack.mitre.org/techniques/T1021/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.lateral-movement
+  - attack.t1046
+  - attack.t1021
+correlation:
+  type: value_count
+  rules:
+    - 13be6303-5914-4a13-919c-619c68f1a3d0
+  group-by:
+    - ProcessId
+    - Image
+  timespan: 2m
+  condition:
+    field: DestinationIp
+    gte: 5
+falsepositives:
+  - Configuration-management runners (Ansible, Salt) and internal fleet health
+    probes running from a single Python process.
+level: medium
+rustinel:
+  min_engine: '1.10.0'
+  roles: [server, workstation]
+  telemetry: [network_connection]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Value-count threshold, process grouping, and window expiry verified via
+    offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above fleet size for management jump hosts or exclude orchestration nodes.
+  negatives:
+    - reason: repeated connections to one internal database host
+      fields:
+        Image: /usr/bin/python3
+        DestinationIp: '10.0.0.15'
+        DestinationPort: '5432'
+        Initiated: true
+        ProcessId: '4100'
+        count: 15

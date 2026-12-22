@@ -1,0 +1,65 @@
+title: Script Written to User-Writable Staging Directory (Windows Hunting Base)
+id: 9c21cfd0-a7d0-473b-a12a-8673bf9604ac
+status: experimental
+description: >
+  Correlation feeder for rapid iterative script staging on Windows. Matches
+  creation or modification of VBS, PowerShell, batch, JScript, HTA, or Python
+  scripts under ProgramData, Users\Public, AppData\Local\Temp, or Windows\Temp.
+  Standalone alerting is suppressed by informational severity.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1059/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.t1059
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_dir:
+    TargetFilename|contains:
+      - '\ProgramData\'
+      - '\Users\Public\'
+      - '\AppData\Local\Temp\'
+      - '\Windows\Temp\'
+  selection_ext:
+    TargetFilename|endswith:
+      - '.vbs'
+      - '.ps1'
+      - '.bat'
+      - '.cmd'
+      - '.js'
+      - '.hta'
+      - '.py'
+  filter_installer:
+    Image:
+      - 'C:\Windows\System32\msiexec.exe'
+      - 'C:\Windows\SysWOW64\msiexec.exe'
+      - 'C:\Windows\System32\TiWorker.exe'
+  condition: selection_dir and selection_ext and not filter_installer
+falsepositives:
+  - Software updaters, developer builds, and endpoint management agents unpacking
+    temporary scripts.
+level: informational
+rustinel:
+  roles: [workstation, server]
+  telemetry: [file_event]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Windows rapid script staging
+    burst replay suite.
+  tuning:
+    - surface: filter_installer
+      guidance: Exclude verified management agents by full Image path.
+  negatives:
+    - reason: a text log written to ProgramData
+      fields:
+        Image: 'C:\Program Files\App\updater.exe'
+        TargetFilename: 'C:\ProgramData\App\update.log'
+    - reason: a PowerShell script saved under a normal project directory
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetFilename: 'C:\Projects\scripts\deploy.ps1'

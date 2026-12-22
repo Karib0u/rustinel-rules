@@ -1,0 +1,44 @@
+title: Sudo Command Execution Succeeded
+id: 6201c8e7-a591-4df5-a12d-2febf81bbe95
+status: experimental
+description: >
+  Base rule for sudo privilege-escalation correlations. Matches successful sudo
+  command execution lines (EventID 7, Outcome success) in Rustinel's Linux
+  authentication log (v1.12.0). Standalone alerting is suppressed by informational
+  severity.
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.privilege-escalation
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection:
+    EventID: 7
+    Outcome: success
+  condition: selection
+falsepositives:
+  - Routine administrative sudo usage.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the sudo failure-then-success replay suite.
+  tuning:
+    - surface: selection
+      guidance: Exclude dedicated automation accounts by SubjectUserName if needed.
+  negatives:
+    - reason: a failed sudo authentication line
+      fields:
+        EventID: '8'
+        Outcome: failure
+        Reason: '3 incorrect password attempts'
+        SubjectUserName: alice

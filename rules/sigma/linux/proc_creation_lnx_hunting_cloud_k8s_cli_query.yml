@@ -1,0 +1,76 @@
+title: Cloud or Kubernetes CLI Permission or Secret Query (Linux Hunting Base)
+id: 00a148d7-c71f-4e8b-9c4c-9a9c8e34cbe8
+status: experimental
+description: >
+  Correlation feeder for cloud and Kubernetes CLI enumeration bursts on Linux.
+  Matches aws, az, gcloud, kubectl, and oc invocations querying IAM, STS,
+  secrets, keyvault, or cluster permissions. Standalone alerting is suppressed by
+  informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1580/
+  - https://attack.mitre.org/techniques/T1552/007/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.credential-access
+  - attack.t1580
+  - attack.t1552.007
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_cli:
+    Image|endswith:
+      - '/aws'
+      - '/az'
+      - '/gcloud'
+      - '/kubectl'
+      - '/oc'
+  selection_execpath:
+    ExecPath|endswith:
+      - '/aws'
+      - '/az'
+      - '/gcloud'
+      - '/kubectl'
+      - '/oc'
+  selection_subcmd:
+    CommandLine|contains:
+      - ' iam '
+      - ' sts '
+      - ' secretsmanager '
+      - ' ssm '
+      - ' s3 '
+      - ' keyvault '
+      - ' ad '
+      - ' role '
+      - ' secrets '
+      - ' get secret'
+      - ' auth can-i'
+      - ' projects list'
+      - ' auth print-access-token'
+  condition: (selection_cli or selection_execpath) and selection_subcmd
+falsepositives:
+  - Platform engineering, Terraform, and CI/CD pipelines running cloud CLIs.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the cloud/K8s CLI burst replay suite.
+  tuning:
+    - surface: selection_subcmd
+      guidance: Exclude dedicated CI runner users or parent images on the correlation rule.
+  negatives:
+    - reason: checking the AWS CLI version
+      fields:
+        Image: /usr/local/bin/aws
+        CommandLine: aws --version
+        User: deploy
+    - reason: listing Kubernetes pods
+      fields:
+        Image: /usr/local/bin/kubectl
+        CommandLine: kubectl get pods -n app
+        User: deploy

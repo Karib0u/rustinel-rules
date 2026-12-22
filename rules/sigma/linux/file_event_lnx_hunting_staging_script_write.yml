@@ -1,0 +1,62 @@
+title: Script Written to World-Writable Staging Directory (Linux Hunting Base)
+id: e9b78c97-7512-4cb2-ad75-597456250526
+status: experimental
+description: >
+  Correlation feeder for rapid iterative script staging on Linux. Matches creation
+  or modification of script files in /tmp, /var/tmp, or /dev/shm. Standalone
+  alerting is suppressed by informational severity.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1059/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.t1059
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_dir:
+    TargetFilename|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+  selection_ext:
+    TargetFilename|endswith:
+      - '.sh'
+      - '.py'
+      - '.pl'
+      - '.rb'
+      - '.php'
+      - '.jsp'
+  filter_pkg:
+    Image:
+      - '/usr/bin/dpkg'
+      - '/usr/bin/apt-get'
+      - '/usr/bin/rpm'
+      - '/usr/bin/dnf'
+      - '/usr/bin/yum'
+  condition: selection_dir and selection_ext and not filter_pkg
+falsepositives:
+  - Build scripts, CI runners, and test suites writing temporary scripts to /tmp.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [file_event]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the rapid script staging burst replay suite.
+  tuning:
+    - surface: filter_pkg
+      guidance: Add full paths of build tools or CI runners that routinely write temporary scripts.
+  negatives:
+    - reason: a regular text log file created in /tmp
+      fields:
+        Image: /usr/bin/python3
+        TargetFilename: /tmp/report.txt
+    - reason: a script written under /opt/app
+      fields:
+        Image: /usr/bin/python3
+        TargetFilename: /opt/app/deploy.sh

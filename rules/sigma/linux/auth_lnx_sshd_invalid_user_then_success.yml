@@ -1,0 +1,61 @@
+title: SSH Invalid-User Probe Followed by Successful Login From Same Address
+id: 477edf63-d320-4ca2-b303-be0f5dd19f20
+status: experimental
+description: >
+  Detects a remote address probing a nonexistent SSH username (EventID 3) and then
+  authenticating successfully (EventID 1) within ten minutes in Rustinel's Linux
+  authentication log (v1.12.0). Unlike a single mistyped password, probing an invalid
+  account followed by a valid login from the same IP indicates user enumeration or
+  credential spraying that succeeded. The engine evaluates temporal_ordered at
+  one-second granularity, so both events must occur in distinct seconds.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/linux-auth-log.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.initial-access
+  - attack.t1110
+  - attack.t1078
+correlation:
+  type: temporal_ordered
+  rules:
+    - 851af387-bc32-44d0-a46e-d33a01231330
+    - dccee15f-23b1-49a5-bb83-5b5f513d104c
+  group-by:
+    - SourceIp
+  timespan: 10m
+  condition:
+    gte: 2
+falsepositives:
+  - A user who mistypes their SSH username once before reconnecting with the right
+    username from a dedicated IP, or shared corporate NAT egress.
+level: high
+rustinel:
+  min_engine: '1.12.0'
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Covered by offline replay against Rustinel v1.13.0 for ordering, source-IP
+    grouping, window expiry, and loopback filtering without modifying host sshd state.
+  tuning:
+    - surface: timespan
+      guidance: Shorten the window on shared NAT bastions where unrelated users share one SourceIp.
+  negatives:
+    - reason: invalid-user probes without a subsequent accepted login
+      fields:
+        EventID: '3'
+        Outcome: failure
+        SourceIp: '198.51.100.20'
+        TargetUserName: oracle
+        count: 5
+    - reason: accepted logins without a preceding invalid-user probe
+      fields:
+        EventID: '1'
+        Outcome: success
+        SourceIp: '198.51.100.20'
+        TargetUserName: deploy
+        count: 3
