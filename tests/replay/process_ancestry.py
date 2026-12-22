@@ -160,6 +160,18 @@ CASES = {
             ],
             1,
         ),
+        (
+            "sudo -> versioned python3.12 (v1.13 resolved symlink) -> root dash",
+            [
+                SUDO_GTFO
+                | {
+                    "Image": "/usr/bin/dash",
+                    "ParentImage": "/usr/bin/python3.12",
+                    "GrandparentImage": "/usr/bin/sudo",
+                }
+            ],
+            1,
+        ),
         ("non-root effective UID", [SUDO_GTFO | {"EffectiveUserId": "1000"}], 0),
         (
             "direct sudo -> bash without GTFOBins utility",

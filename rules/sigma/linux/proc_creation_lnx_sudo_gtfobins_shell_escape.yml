@@ -13,6 +13,7 @@ references:
   - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#process-ancestry
 author: rustinel-rules
 date: 2026-12-10
+modified: 2026-12-22
 tags:
   - attack.privilege-escalation
   - attack.defense-evasion
@@ -51,12 +52,15 @@ detection:
       - '/man'
       - '/ftp'
       - '/nmap'
+  selection_gtfo_parent_interpreter:
+    # Rustinel v1.13.0 resolves symlinked interpreters in ParentImage (e.g. python3 -> python3.12).
+    ParentImage|re: '/(?:python|perl|ruby)[0-9.]*$'
   selection_sudo_grandparent:
     GrandparentImage|endswith:
       - '/sudo'
       - '/sudo.ws'
       - '/sudo-rs'
-  condition: selection_shell and selection_gtfo_parent and selection_sudo_grandparent
+  condition: selection_shell and 1 of selection_gtfo_parent* and selection_sudo_grandparent
 falsepositives:
   - Administrators intentionally invoking a subshell from `sudo vim` or running
     an orchestration script under `sudo python3` that shells out; filter by

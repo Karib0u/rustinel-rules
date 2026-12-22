@@ -11,8 +11,8 @@ description: >
   Invoke-SMBExec, Get-Keystrokes). Matching the
   command name works even when the payload is loaded in memory and never touches
   disk. Renamed functions evade it; it complements, not replaces, behavioural
-  rules. Requires PowerShell Module Logging with `ModuleNames` set to `*`.
-  Windows PowerShell 5.1 only.
+  rules. Requires PowerShell Module Logging with `ModuleNames` set to `*`
+  (Windows PowerShell 5.1 or PowerShell 7).
 references:
   - https://attack.mitre.org/techniques/T1059/001/
   - https://github.com/PowerShellMafia/PowerSploit

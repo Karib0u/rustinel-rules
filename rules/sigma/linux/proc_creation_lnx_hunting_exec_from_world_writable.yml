@@ -12,7 +12,7 @@ references:
   - https://attack.mitre.org/techniques/T1059/004/
 author: rustinel-rules
 date: 2026-06-04
-modified: 2026-10-08
+modified: 2026-12-22
 tags:
   - attack.execution
   - attack.t1059.004
@@ -20,12 +20,18 @@ logsource:
   category: process_creation
   product: linux
 detection:
-  selection:
+  selection_image:
     Image|startswith:
       - '/tmp/'
       - '/var/tmp/'
       - '/dev/shm/'
-  condition: selection
+  selection_exec_path:
+    # Rustinel v1.13.0 resolves scripts in Image to their interpreter; ExecPath keeps the script path.
+    ExecPath|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+  condition: selection_image or selection_exec_path
 falsepositives:
   - Build systems, package managers and installers that execute helper binaries from temp paths.
   - Container entrypoints and CI jobs that intentionally stage executables in temporary directories.
