@@ -62,6 +62,7 @@ attack_coverage:
   - T1137.001
   - T1137.006
   - T1140
+  - T1176
   - T1189
   - T1190
   - T1197
@@ -83,6 +84,7 @@ attack_coverage:
   - T1496.001
   - T1505.001
   - T1505.003
+  - T1539
   - T1543.003
   - T1546.003
   - T1546.007
@@ -103,6 +105,7 @@ attack_coverage:
   - T1552.005
   - T1553.004
   - T1553.005
+  - T1555.003
   - T1555.004
   - T1556
   - T1556.002
@@ -287,6 +290,10 @@ rules:
           - ef1b3113-98d1-4fcb-849d-fe6ff6a02b17   # Destructive Disk Wiping or Secure-Delete Utility Execution (Windows)
           - f60f12dc-45a2-49ec-aa43-61ecb0ac5305   # Archive Staging or Command-Line Data Upload Exfiltration (Windows)
           - b169ff56-887c-462a-9e9e-437e0dfbd5f8   # Multi-Tactic Host Intrusion Kill Chain by One Account (Windows)
+          - 21ed02a9-0ff2-450a-8de0-9deeaa4bd680   # PowerShell Script Block Credential, Browser, DPAPI, or SSH Harvest With Exfiltration
+          - 51193d22-2b4e-4b2d-b99a-6a39ee9e5538   # Browser Remote Debugging Enabled or Browser Credential Database Targeted via CLI
+          - 746fbfc2-bc44-4d7e-ad16-417210fa9e10   # Browser Extension Force-Install Policy Modified Outside Group Policy
+          - 9f816161-27c5-4c08-af9d-6cb9766b3d42   # Browser Extension File Written by Non-Browser Process (Windows)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

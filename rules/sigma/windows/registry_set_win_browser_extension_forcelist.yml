@@ -1,0 +1,60 @@
+title: Browser Extension Force-Install Policy Modified Outside Group Policy
+id: 746fbfc2-bc44-4d7e-ad16-417210fa9e10
+status: experimental
+description: >
+  Detects registry writes to Chromium/Edge/Brave ExtensionInstallForcelist or
+  ExtensionSettings policy keys by a process other than Group Policy
+  (svchost.exe) or standard installers. Adversaries silently force-install
+  malicious browser extensions to hijack sessions, steal cookies, and intercept
+  credentials.
+references:
+  - https://attack.mitre.org/techniques/T1176/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.credential-access
+  - attack.t1176
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|contains:
+      - '\Policies\Google\Chrome\ExtensionInstallForcelist\'
+      - '\Policies\Microsoft\Edge\ExtensionInstallForcelist\'
+      - '\Policies\BraveSoftware\Brave\ExtensionInstallForcelist\'
+      - '\Policies\Google\Chrome\ExtensionSettings'
+      - '\Policies\Microsoft\Edge\ExtensionSettings'
+  filter_gpo_installer:
+    Image:
+      - 'C:\Windows\System32\svchost.exe'
+      - 'C:\Windows\System32\msiexec.exe'
+      - 'C:\Windows\SysWOW64\msiexec.exe'
+  condition: selection and not filter_gpo_installer
+falsepositives:
+  - MDM/endpoint-management scripts outside Group Policy deploying corporate
+    browser extensions.
+level: high
+rustinel:
+  roles: [workstation]
+  telemetry: [registry_set]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 for non-GPO browser
+    extension policy writes vs. svchost/msiexec exclusions.
+  tuning:
+    - surface: filter_gpo_installer
+      guidance: Add anchored full paths of authorized MDM agents that manage browser extension policies.
+  negatives:
+    - reason: Group Policy svchost updating Chrome ExtensionInstallForcelist
+      fields:
+        Image: 'C:\Windows\System32\svchost.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist\1'
+        Details: 'abcdefghijklmnop;https://clients2.google.com/service/update2/crx'
+    - reason: unrelated Chrome policy key (HomepageLocation)
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SOFTWARE\Policies\Google\Chrome\HomepageLocation'
+        Details: 'https://intranet.corp.local'
