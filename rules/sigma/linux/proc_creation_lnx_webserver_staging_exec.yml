@@ -1,0 +1,71 @@
+title: Binary or Script Executed From Staging Path Under a Web Server (Linux)
+id: 21386c04-ea97-42bf-8402-9ed2f512569b
+status: experimental
+description: >
+  Detects a process descended from a web server or application runtime executing
+  a binary or script directly from /tmp, /var/tmp or /dev/shm. Checks both Image
+  and Rustinel v1.13.0's ExecPath so scripts with a shebang (whose Image resolves
+  to the interpreter) and symlinked staging payloads are caught alongside ELF
+  binaries.
+references:
+  - https://attack.mitre.org/techniques/T1059/004/
+  - https://attack.mitre.org/techniques/T1505/003/
+  - https://github.com/Karib0u/rustinel/blob/v1.13.0/docs/linux-process-fields.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1059.004
+  - attack.t1505.003
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '/apache2'
+      - '/httpd'
+      - '/nginx'
+      - '/uwsgi'
+      - '/gunicorn'
+      - '/tomcat'
+      - '/java'
+      - '/node'
+      - '/ruby'
+      - '/dotnet'
+  selection_ancestor_php:
+    AncestorImages|re: '/php(-fpm|-cgi)?[0-9.]*$'
+  selection_staging_image:
+    Image|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+  selection_staging_exec_path:
+    ExecPath|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+  condition: 1 of selection_ancestor* and 1 of selection_staging_*
+falsepositives:
+  - Web-based build or CI runners that unpack and execute helper tools under /tmp.
+level: high
+rustinel:
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: AncestorImages
+      guidance: Exclude build-server hosts by host policy rather than weakening staging-path detection on production web servers.
+  negatives:
+    - reason: administrator executing a script in /tmp over SSH
+      fields:
+        Image: '/usr/bin/bash'
+        ExecPath: '/tmp/maintenance.sh'
+        AncestorImages: ['/usr/bin/bash', '/usr/sbin/sshd']
+    - reason: web server executing a standard system helper
+      fields:
+        Image: '/usr/bin/convert'
+        ExecPath: '/usr/bin/convert'
+        AncestorImages: ['/usr/sbin/php-fpm8.2']

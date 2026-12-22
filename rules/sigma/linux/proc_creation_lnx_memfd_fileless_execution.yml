@@ -1,0 +1,54 @@
+title: Fileless Execution From Memory File Descriptor (Linux)
+id: 882baeaf-a0b5-4174-93de-10ac932900be
+status: experimental
+description: >
+  Detects a Linux process executed from an anonymous memfd_create() file
+  descriptor using Rustinel v1.13.0's kernel-verified ExecMemfd field.
+  Adversaries and autonomous offensive frameworks use memfd execution via
+  Python, Perl, PHP or Go loaders to run ELF payloads directly in memory
+  without writing a binary to disk. Excludes runc container startup self-exec.
+references:
+  - https://attack.mitre.org/techniques/T1620/
+  - https://github.com/Karib0u/rustinel/blob/v1.13.0/docs/linux-process-fields.md
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.execution
+  - attack.t1620
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection:
+    ExecMemfd: true
+  filter_runc_parent:
+    ParentImage|re: '^/(?:usr/)?(?:local/)?s?bin/runc$'
+  filter_runc_cmd:
+    CommandLine|re: '^(?:\S*/)?runc\s+init(?:\s|$)'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - Container runtimes (runc/crun) that re-execute themselves through memfd during container startup.
+  - Desktop browser or Flatpak sandboxes on developer workstations.
+level: high
+rustinel:
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: filter_runc_parent
+      guidance: Add anchored full paths for container runtimes or JIT sandboxes that legitimately re-exec via memfd.
+  negatives:
+    - reason: ordinary binary executed from disk
+      fields:
+        Image: '/usr/bin/curl'
+        ExecPath: '/usr/bin/curl'
+        ExecMemfd: false
+        CommandLine: 'curl https://example.com'
+    - reason: runc container init self-exec via memfd
+      fields:
+        Image: 'memfd:runc_cloned'
+        ExecPath: '/proc/self/fd/3'
+        ExecMemfd: true
+        ParentImage: '/usr/bin/runc'
+        CommandLine: 'runc init'
