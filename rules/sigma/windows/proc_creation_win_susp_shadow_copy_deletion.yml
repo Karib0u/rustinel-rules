@@ -10,6 +10,7 @@ references:
   - https://attack.mitre.org/techniques/T1490/
 author: rustinel-rules
 date: 2026-06-04
+modified: 2026-12-22
 tags:
   - attack.impact
   - attack.t1490
@@ -22,12 +23,26 @@ detection:
     CommandLine|contains|all:
       - 'delete'
       - 'shadows'
+  selection_vss_resize:
+    Image|endswith: '\vssadmin.exe'
+    CommandLine|contains|all:
+      - 'resize'
+      - 'shadowstorage'
+      - '/maxsize='
+    CommandLine|re: '(?i)/maxsize=(?:401MB|[1-9][0-9]{0,2}MB|[1-5]%)(?:\s|$)'
   selection_wmic:
     Image|endswith: '\wmic.exe'
     CommandLine|contains|all:
       - 'shadowcopy'
       - 'delete'
-  condition: selection_vss or selection_wmic
+  selection_ps_shadow:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains|all:
+      - 'Win32_ShadowCopy'
+      - 'Delete'
+  condition: selection_vss or selection_vss_resize or selection_wmic or selection_ps_shadow
 falsepositives:
   - Backup software maintenance during scheduled windows.
 level: high

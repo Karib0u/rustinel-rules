@@ -1,0 +1,54 @@
+title: Windows Hosts File Modified by Unexpected Process
+id: dbac29f5-5c4e-4a5d-9cad-4a53aa48461a
+status: experimental
+description: >
+  Detects creation or modification of C:\Windows\System32\drivers\etc\hosts by a
+  process outside standard Windows servicing and container-runtime helpers.
+  Adversaries edit the hosts file to redirect security-tool updates, block EDR
+  telemetry endpoints, or hijack internal name resolution.
+references:
+  - https://attack.mitre.org/techniques/T1565/001/
+  - https://attack.mitre.org/techniques/T1562/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.defense-evasion
+  - attack.t1565.001
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|endswith: '\Windows\System32\drivers\etc\hosts'
+  filter_trusted:
+    Image:
+      - 'C:\Windows\System32\msiexec.exe'
+      - 'C:\Windows\SysWOW64\msiexec.exe'
+      - 'C:\Windows\System32\TiWorker.exe'
+      - 'C:\Windows\servicing\TrustedInstaller.exe'
+      - 'C:\Program Files\Docker\Docker\Docker Desktop.exe'
+  condition: selection and not filter_trusted
+falsepositives:
+  - Developers or VPN/container tooling updating local host overrides.
+level: medium
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [file_event]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without modifying the
+    hosted runner's system hosts file.
+  tuning:
+    - surface: filter_trusted
+      guidance: Add anchored full paths of VPN or local container tools that legitimately manage hosts entries.
+  negatives:
+    - reason: Windows TrustedInstaller servicing the hosts file
+      fields:
+        Image: 'C:\Windows\servicing\TrustedInstaller.exe'
+        TargetFilename: 'C:\Windows\System32\drivers\etc\hosts'
+    - reason: modifying an unrelated file in drivers\etc
+      fields:
+        Image: 'C:\Windows\System32\notepad.exe'
+        TargetFilename: 'C:\Windows\System32\drivers\etc\hosts.bak'

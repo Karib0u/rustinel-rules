@@ -20,16 +20,21 @@ attack_coverage:
   - T1003.003
   - T1003.006
   - T1014
+  - T1021
+  - T1021.001
   - T1021.002
   - T1021.006
   - T1027
   - T1036.003
   - T1036.005
+  - T1037.001
   - T1047
   - T1048.003
+  - T1053.002
   - T1053.005
   - T1055
   - T1055.002
+  - T1055.012
   - T1059
   - T1059.001
   - T1059.005
@@ -90,9 +95,12 @@ attack_coverage:
   - T1552.002
   - T1552.004
   - T1552.005
+  - T1553.004
+  - T1553.005
   - T1555.004
   - T1556
   - T1556.002
+  - T1557
   - T1558.003
   - T1558.004
   - T1562.001
@@ -100,11 +108,15 @@ attack_coverage:
   - T1562.004
   - T1562.006
   - T1562.009
+  - T1563.002
+  - T1565
+  - T1565.001
   - T1566.001
   - T1567
   - T1567.002
   - T1568
   - T1569.002
+  - T1570
   - T1572
   - T1574.001
 telemetry_requirements:
@@ -234,6 +246,18 @@ rules:
           - a9d22eed-58f7-4258-bef6-7b7623df07db   # Cloud Instance Metadata Credential Request from the Command Line (Windows)
           - 05a76698-9110-4743-97f5-e52821d630bd   # Secret File Named on a Command Line Below a Web Server (Windows)
           - a340ca88-2d29-4abf-9006-cbcd4bc2af49   # Web Server Account Progressing Through an Intrusion (Windows)
+          - 95fdb2af-dab6-4346-98e0-c25c1f27f40e   # Windows Command-Line Lateral Movement via Remote Service, Task, SMB, Registry, or WinRM
+          - ab641df7-4221-4921-a5ea-beb3f757afb5   # Kernel Driver Service Installed From User-Writable Path (BYOVD)
+          - 62b10a4d-8b7c-4f0c-b6e6-43b16ae0dd8e   # Kernel Driver Service Created From User-Writable Path via sc.exe (BYOVD)
+          - 6415189b-a2ba-49ff-a882-5a8952818191   # Core Windows System Process Started by Unexpected Parent
+          - 7eedb8bb-c64e-416f-b142-5ed8b5d4c0c9   # Remote Desktop Protocol Enabled via Registry
+          - 9ca550bc-4002-4ee6-b169-88079b7d0080   # RDP Firewall Port Opened or RDP Session Hijacked via tscon
+          - b9d7808a-8306-4e62-9fc9-faffb2e195ad   # UserInitMprLogonScript Registry Logon Script Persistence
+          - 24d256aa-1aa6-46e5-8b11-bd059f9b98ac   # Legacy at.exe Scheduled Job Creation
+          - dbac29f5-5c4e-4a5d-9cad-4a53aa48461a   # Windows Hosts File Modified by Unexpected Process
+          - 74180d9b-3ebd-4a01-b8b5-fdc96f3a3b64   # Microsoft Office Macro or Protected View Security Lowered via Registry
+          - d314d552-7f0f-4236-bd0e-32dd2ed81ad7   # Windows Root Certificate Store, Proxy, or DNS Settings Tampered via CLI
+          - bd8d195d-6d7e-44db-a4d2-a77afdaabd17   # Remote MSI Package, CHM Payload, or Outlook Attachment Executed
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

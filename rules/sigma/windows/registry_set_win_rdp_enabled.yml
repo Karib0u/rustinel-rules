@@ -1,0 +1,49 @@
+title: Remote Desktop Protocol Enabled via Registry
+id: 7eedb8bb-c64e-416f-b142-5ed8b5d4c0c9
+status: experimental
+description: >
+  Detects a registry write setting fDenyTSConnections to 0 under
+  Control\Terminal Server, enabling incoming Remote Desktop (RDP) connections.
+  Adversaries enable RDP during post-exploitation for interactive persistence
+  and lateral access.
+references:
+  - https://attack.mitre.org/techniques/T1021/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.lateral-movement
+  - attack.defense-evasion
+  - attack.t1021.001
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|endswith: '\Control\Terminal Server\fDenyTSConnections'
+    Details: 'DWORD (0x00000000)'
+  condition: selection
+falsepositives:
+  - IT provisioning scripts or administrators enabling RDP on newly built hosts.
+level: medium
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [registry_set]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without modifying RDP
+    configuration on hosted CI runners.
+  tuning:
+    - surface: Image
+      guidance: Exclude verified system-provisioning binaries by full Image path.
+  negatives:
+    - reason: disabling RDP by setting fDenyTSConnections to 1
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\fDenyTSConnections'
+        Details: 'DWORD (0x00000001)'
+    - reason: setting an unrelated Terminal Server value
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server\KeepAliveEnable'
+        Details: 'DWORD (0x00000000)'

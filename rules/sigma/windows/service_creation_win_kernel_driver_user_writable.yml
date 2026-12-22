@@ -1,0 +1,62 @@
+title: Kernel Driver Service Installed From User-Writable Path (BYOVD)
+id: ab641df7-4221-4921-a5ea-beb3f757afb5
+status: experimental
+description: >
+  Detects registration of a Windows kernel-mode driver service (Event 7045
+  ServiceType kernel) whose binary resides in a user-writable or temporary path.
+  Bring-Your-Own-Vulnerable-Driver (BYOVD) attacks stage signed vulnerable .sys
+  drivers in user-writable folders and install them as kernel services to
+  disable EDR or elevate privileges.
+references:
+  - https://attack.mitre.org/techniques/T1068/
+  - https://attack.mitre.org/techniques/T1562/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1068
+  - attack.t1562.001
+logsource:
+  category: service_creation
+  product: windows
+detection:
+  selection_kernel:
+    ServiceType|contains:
+      - 'kernel'
+      - '0x1'
+      - '1'
+  selection_path:
+    ServiceFileName|contains:
+      - '\Users\'
+      - '\Temp\'
+      - '\ProgramData\'
+      - '\AppData\'
+      - '\PerfLogs\'
+  condition: selection_kernel and selection_path
+falsepositives:
+  - Hardware vendor firmware-update or diagnostic installers loading temporary
+    signed drivers from Temp.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [service_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Kernel-driver service registration requires privileged driver installation;
+    verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: ServiceFileName
+      guidance: Exclude signed vendor hardware-diagnostic driver paths if observed during updates.
+  negatives:
+    - reason: standard kernel driver registered under System32\drivers
+      fields:
+        ServiceName: 'NetAdapter'
+        ServiceType: 'kernel mode driver'
+        ServiceFileName: 'C:\Windows\System32\drivers\netadapter.sys'
+    - reason: user-mode service under Program Files
+      fields:
+        ServiceName: 'VendorSvc'
+        ServiceType: 'user mode service'
+        ServiceFileName: 'C:\Program Files\Vendor\svc.exe'

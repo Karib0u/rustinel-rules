@@ -1,0 +1,73 @@
+title: Windows Command-Line Lateral Movement via Remote Service, Task, SMB, Registry, or WinRM
+id: 95fdb2af-dab6-4346-98e0-c25c1f27f40e
+status: experimental
+description: >
+  Detects command-line lateral movement targeting remote hosts via sc.exe,
+  schtasks.exe /s, net.exe admin shares (C$, ADMIN$), remote reg.exe add, or
+  PowerShell WinRM remoting (Invoke-Command -ComputerName, Enter-PSSession).
+references:
+  - https://attack.mitre.org/techniques/T1021/
+  - https://attack.mitre.org/techniques/T1570/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.lateral-movement
+  - attack.t1021
+  - attack.t1021.002
+  - attack.t1021.006
+  - attack.t1570
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_sc:
+    Image|endswith: '\sc.exe'
+    CommandLine|re: '(?i)\s\\\\[^\s\\]+\s+(?:create|config|start)\b'
+  selection_schtasks:
+    Image|endswith: '\schtasks.exe'
+    CommandLine|re: '(?i)(?:\s|^)/s\s+\S+'
+    CommandLine|contains:
+      - '/create'
+      - '/run'
+  selection_net_admin_share:
+    Image|endswith:
+      - '\net.exe'
+      - '\net1.exe'
+    CommandLine|re: '(?i)\buse\s+\\\\[^\s\\]+\\(?:admin|c)\$(?:\s|$)'
+  selection_reg_remote:
+    Image|endswith: '\reg.exe'
+    CommandLine|re: '(?i)\badd\s+\\\\[^\s\\]+\\'
+  selection_ps_winrm:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|re: '(?i)(?:Invoke-Command\b[^\r\n]*-ComputerName\s+|Enter-PSSession\b[^\r\n]*-ComputerName\s+)'
+  condition: 1 of selection_*
+falsepositives:
+  - IT administration, patch management, and fleet-orchestration workstations.
+level: medium
+rustinel:
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across remote sc,
+    schtasks, admin-share, registry, and WinRM invocations without contacting
+    remote hosts on hosted CI runners.
+  tuning:
+    - surface: User
+      guidance: Exclude dedicated jump-host admin accounts or configuration-management runners.
+  negatives:
+    - reason: local sc query without remote target
+      fields:
+        Image: 'C:\Windows\System32\sc.exe'
+        CommandLine: 'sc.exe query Spooler'
+    - reason: mapping a standard non-admin departmental file share
+      fields:
+        Image: 'C:\Windows\System32\net.exe'
+        CommandLine: 'net.exe use Z: \\fileserver\shared'
+    - reason: local Invoke-Command script block without -ComputerName
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        CommandLine: 'powershell.exe -c Invoke-Command -ScriptBlock { Get-Date }'

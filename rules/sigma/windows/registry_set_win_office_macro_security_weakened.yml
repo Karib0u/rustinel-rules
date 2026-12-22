@@ -1,0 +1,65 @@
+title: Microsoft Office Macro or Protected View Security Lowered via Registry
+id: 74180d9b-3ebd-4a01-b8b5-fdc96f3a3b64
+status: experimental
+description: >
+  Detects a non-Office, non-GPO process lowering Microsoft Office macro or
+  Protected View security settings (VBAWarnings=1, AccessVBOM=1, or
+  DisableAttachmentsInPV=1) under \Software\Microsoft\Office\. Adversaries
+  weaken these controls to enable silent macro execution or VBA project access.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://attack.mitre.org/techniques/T1137/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.persistence
+  - attack.t1562.001
+  - attack.t1137
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection_office:
+    TargetObject|contains: '\Software\Microsoft\Office\'
+  selection_value:
+    TargetObject|endswith:
+      - '\Security\VBAWarnings'
+      - '\Security\AccessVBOM'
+      - '\Security\ProtectedView\DisableAttachmentsInPV'
+      - '\Security\ProtectedView\DisableInternetFilesInPV'
+    Details: 'DWORD (0x00000001)'
+  filter_office_or_gpo:
+    Image:
+      - 'C:\Windows\System32\svchost.exe'
+      - 'C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE'
+      - 'C:\Program Files\Microsoft Office\root\Office16\EXCEL.EXE'
+      - 'C:\Program Files\Microsoft Office\root\Office16\POWERPNT.EXE'
+      - 'C:\Program Files (x86)\Microsoft Office\root\Office16\WINWORD.EXE'
+      - 'C:\Program Files (x86)\Microsoft Office\root\Office16\EXCEL.EXE'
+  condition: selection_office and selection_value and not filter_office_or_gpo
+falsepositives:
+  - Enterprise Office configuration scripts outside Group Policy.
+level: high
+rustinel:
+  roles: [workstation]
+  telemetry: [registry_set]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across Office security
+    values, benign GPO/Office writers, and hardened DWORD values.
+  tuning:
+    - surface: filter_office_or_gpo
+      guidance: Add anchored full paths of Office binaries for other installed Office versions if needed.
+  negatives:
+    - reason: hardening VBAWarnings to disable all macros with notification (2)
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKCU\Software\Microsoft\Office\16.0\Word\Security\VBAWarnings'
+        Details: 'DWORD (0x00000002)'
+    - reason: Group Policy svchost applying an Office policy
+      fields:
+        Image: 'C:\Windows\System32\svchost.exe'
+        TargetObject: 'HKCU\Software\Microsoft\Office\16.0\Excel\Security\AccessVBOM'
+        Details: 'DWORD (0x00000001)'
