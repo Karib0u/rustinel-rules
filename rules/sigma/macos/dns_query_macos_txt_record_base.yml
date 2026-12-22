@@ -1,0 +1,47 @@
+title: DNS TXT Record Query (macOS Base)
+id: 911eab45-edf4-47b8-b4b5-39f073d3b8bb
+status: experimental
+description: >
+  Correlation feeder for high-volume DNS TXT tunneling detection on macOS.
+  Matches DNS queries with RecordType TXT (16) while excluding mDNSResponder.
+  Standalone alerting is suppressed by informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1071/004/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.t1071.004
+logsource:
+  category: dns_query
+  product: macos
+detection:
+  selection_txt:
+    RecordType:
+      - 'TXT'
+      - '16'
+  filter_system:
+    Image:
+      - '/usr/sbin/mDNSResponder'
+  condition: selection_txt and not filter_system
+falsepositives:
+  - Service discovery or diagnostic tools performing repeated TXT lookups.
+level: informational
+rustinel:
+  roles: [workstation]
+  telemetry: [dns_query]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Chapter 6 DNS TXT volume burst
+    replay suite.
+  tuning:
+    - surface: filter_system
+      guidance: Add full anchored paths of approved DNS/service-discovery agents.
+  negatives:
+    - reason: standard DNS A record query
+      fields:
+        Image: /usr/bin/curl
+        QueryName: api.example.com
+        QueryRegisteredDomain: example.com
+        RecordType: A

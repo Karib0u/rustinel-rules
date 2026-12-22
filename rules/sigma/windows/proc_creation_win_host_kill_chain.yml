@@ -1,0 +1,60 @@
+title: Multi-Tactic Host Intrusion Kill Chain by One Account (Windows)
+id: b169ff56-887c-462a-9e9e-437e0dfbd5f8
+status: experimental
+description: >
+  Correlates at least three distinct high-signal attack stages executed by the
+  same Windows user within one hour: encoded PowerShell, OAST/webhook callback,
+  cloud metadata credential request, CLI lateral movement, archive/upload
+  exfiltration, or rclone remote exfiltration. Raises multi-stage host
+  compromises as one critical incident.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://attack.mitre.org/techniques/T1021/
+  - https://attack.mitre.org/techniques/T1567/002/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.lateral-movement
+  - attack.exfiltration
+  - attack.t1059.001
+  - attack.t1021
+  - attack.t1567.002
+generate: true
+correlation:
+  type: temporal
+  rules:
+    - 7f3a1c2e-4b5d-4e6f-8a90-1b2c3d4e5f60
+    - 6ce1ebde-3a95-41bf-904d-6dd267ef4452
+    - a9d22eed-58f7-4258-bef6-7b7623df07db
+    - 95fdb2af-dab6-4346-98e0-c25c1f27f40e
+    - f60f12dc-45a2-49ec-aa43-61ecb0ac5305
+    - 68863af9-9225-4d43-8708-0fb73581d4c6
+  group-by:
+    - User
+  timespan: 1h
+  condition:
+    gte: 3
+falsepositives:
+  - Authorized red-team exercises or adversary-emulation runs.
+level: critical
+rustinel:
+  min_engine: '1.10.0'
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Multi-stage temporal correlation verified via offline replay against
+    Rustinel v1.13.0 for 3-stage trigger, 2-stage silence, user isolation, and
+    1-hour window expiry.
+  tuning:
+    - surface: timespan
+      guidance: Lengthen to 2h on low-noise servers to catch slower intrusions.
+  negatives:
+    - reason: repeated OAST callbacks without other kill-chain stages
+      fields:
+        Image: 'C:\Windows\System32\curl.exe'
+        CommandLine: 'curl.exe -s https://webhook.site/abc'
+        User: 'CORP\alice'
+        count: 3

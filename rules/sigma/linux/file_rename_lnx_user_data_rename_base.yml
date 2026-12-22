@@ -1,0 +1,66 @@
+title: User or Application Data File Renamed (Linux Ransomware Base)
+id: f831b413-1adb-4024-bc22-5ad8f41d9101
+status: experimental
+description: >
+  Correlation feeder for extension-independent ransomware mass-rename detection
+  on Linux. Matches file renames inside user and application data trees (/home,
+  /var/www, /srv, /opt) while excluding package managers, git, and cache files.
+  Standalone alerting is suppressed by informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  category: file_rename
+  product: linux
+detection:
+  selection_dir:
+    TargetFilename|startswith:
+      - '/home/'
+      - '/var/www/'
+      - '/srv/'
+      - '/opt/'
+  filter_cache:
+    TargetFilename|contains:
+      - '/.cache/'
+      - '/.git/'
+      - '/node_modules/'
+      - '/.npm/'
+      - '/.cargo/'
+  filter_pkg:
+    Image:
+      - '/usr/bin/dpkg'
+      - '/usr/bin/rpm'
+      - '/usr/bin/git'
+      - '/usr/bin/rsync'
+      - '/usr/bin/tar'
+  condition: selection_dir and not 1 of filter_*
+falsepositives:
+  - Bulk build tools, deployment extractors, or file-sync utilities renaming many
+    files under /home or /opt.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [file_rename]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the extension-independent mass
+    rename replay suite.
+  tuning:
+    - surface: filter_pkg
+      guidance: Exclude verified deployment or sync tools by full anchored Image path.
+  negatives:
+    - reason: rename inside /tmp outside user data paths
+      fields:
+        Image: /usr/bin/python3
+        TargetFilename: /tmp/work.tmp
+        ProcessId: '4100'
+    - reason: dpkg renaming files under /opt
+      fields:
+        Image: /usr/bin/dpkg
+        TargetFilename: /opt/pkg/file.dat
+        ProcessId: '4101'

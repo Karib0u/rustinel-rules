@@ -29,6 +29,7 @@ attack_coverage:
   - T1036.005
   - T1037.001
   - T1047
+  - T1048
   - T1048.003
   - T1053.002
   - T1053.005
@@ -75,6 +76,7 @@ attack_coverage:
   - T1218.011
   - T1484
   - T1484.001
+  - T1485
   - T1486
   - T1490
   - T1496
@@ -107,6 +109,8 @@ attack_coverage:
   - T1557
   - T1558.003
   - T1558.004
+  - T1560.001
+  - T1561
   - T1562.001
   - T1562.002
   - T1562.004
@@ -277,6 +281,12 @@ rules:
           - a968992b-66da-492b-ad77-147a094226ef   # Security or EDR Product Uninstalled via MsiInstaller (1034/11724)
           - 62855761-2c8e-42de-b986-00e5e5a4c8d0   # Windows Backup Catalog Deleted (Application Event 524)
           - df5c3692-184b-4942-9a96-6ebab2d5af9c   # WMI Provider Loaded From User-Writable Path (5857)
+          - 5f273038-b261-474c-ad9a-3c9343d669a2   # DNS-over-HTTPS Resolver Query From Non-Browser Process (Windows)
+          - 777d5f0a-3fe9-4181-a2da-11672948e447   # User or Share Data File Renamed (Windows Ransomware Base)
+          - 49bf2550-6dca-4b27-88f2-42ee725e4849   # Extension-Independent Mass File Rename Burst in User Data (Windows)
+          - ef1b3113-98d1-4fcb-849d-fe6ff6a02b17   # Destructive Disk Wiping or Secure-Delete Utility Execution (Windows)
+          - f60f12dc-45a2-49ec-aa43-61ecb0ac5305   # Archive Staging or Command-Line Data Upload Exfiltration (Windows)
+          - b169ff56-887c-462a-9e9e-437e0dfbd5f8   # Multi-Tactic Host Intrusion Kill Chain by One Account (Windows)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

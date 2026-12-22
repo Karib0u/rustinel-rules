@@ -1,0 +1,57 @@
+title: User or Share Data File Renamed (Windows Ransomware Base)
+id: 777d5f0a-3fe9-4181-a2da-11672948e447
+status: experimental
+description: >
+  Correlation feeder for extension-independent ransomware mass-rename detection
+  on Windows. Matches file renames inside user profile documents, desktop, or
+  shared folders while excluding AppData caches, browser profiles, and Windows
+  servicing. Standalone alerting is suppressed by informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  category: file_rename
+  product: windows
+detection:
+  selection_dir:
+    TargetFilename|contains:
+      - '\Users\'
+      - '\Shares\'
+      - '\inetpub\wwwroot\'
+  filter_cache:
+    TargetFilename|contains:
+      - '\AppData\'
+      - '\.git\'
+      - '\node_modules\'
+  filter_trusted:
+    Image:
+      - 'C:\Windows\System32\msiexec.exe'
+      - 'C:\Windows\System32\TiWorker.exe'
+      - 'C:\Windows\servicing\TrustedInstaller.exe'
+      - 'C:\Windows\System32\robocopy.exe'
+  condition: selection_dir and not 1 of filter_*
+falsepositives:
+  - Bulk file sync agents (OneDrive, Dropbox) or developer tools renaming many
+    files in user folders.
+level: informational
+rustinel:
+  roles: [workstation, server]
+  telemetry: [file_rename]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Windows extension-independent
+    mass-rename replay suite.
+  tuning:
+    - surface: filter_trusted
+      guidance: Exclude approved cloud-sync clients by full anchored Image path.
+  negatives:
+    - reason: rename inside AppData cache
+      fields:
+        Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        TargetFilename: 'C:\Users\alice\AppData\Local\Google\Chrome\User Data\Cache\f_001'
+        ProcessId: '5100'

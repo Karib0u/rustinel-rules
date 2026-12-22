@@ -1,0 +1,59 @@
+title: DNS TXT Record Query (Linux Base)
+id: 7053469e-5420-4211-bc04-e8ef76553a70
+status: experimental
+description: >
+  Correlation feeder for high-volume DNS TXT tunneling detection on Linux.
+  Matches DNS queries with RecordType TXT (16) while excluding standard mail
+  and DNS infrastructure daemons. Standalone alerting is suppressed by
+  informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1071/004/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.t1071.004
+logsource:
+  category: dns_query
+  product: linux
+detection:
+  selection_txt:
+    RecordType:
+      - 'TXT'
+      - '16'
+  filter_infra:
+    Image:
+      - '/usr/lib/systemd/systemd-resolved'
+      - '/usr/sbin/named'
+      - '/usr/sbin/unbound'
+      - '/usr/sbin/postfix'
+      - '/usr/lib/postfix/sbin/smtpd'
+      - '/usr/sbin/exim4'
+  condition: selection_txt and not filter_infra
+falsepositives:
+  - Mail servers performing SPF/DKIM/DMARC lookups and service-discovery clients.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [dns_query]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Chapter 6 DNS TXT volume burst
+    replay suite.
+  tuning:
+    - surface: filter_infra
+      guidance: Add full anchored paths of mail transfer agents or ACME clients that issue frequent TXT queries.
+  negatives:
+    - reason: standard DNS A record query
+      fields:
+        Image: /usr/bin/curl
+        QueryName: api.example.com
+        QueryRegisteredDomain: example.com
+        RecordType: A
+    - reason: systemd-resolved issuing a TXT lookup
+      fields:
+        Image: /usr/lib/systemd/systemd-resolved
+        QueryName: _dmarc.example.com
+        QueryRegisteredDomain: example.com
+        RecordType: TXT
