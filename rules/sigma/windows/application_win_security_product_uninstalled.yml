@@ -1,0 +1,58 @@
+title: Security or EDR Product Uninstalled via MsiInstaller (1034/11724)
+id: a968992b-66da-492b-ad77-147a094226ef
+status: experimental
+description: >
+  Detects Windows Application log MsiInstaller events 1034 or 11724 reporting
+  the removal of a security, EDR, or telemetry product. Adversaries with local
+  administrative rights attempt to uninstall security agents before deploying
+  ransomware or post-exploitation tooling.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  product: windows
+  service: application
+detection:
+  selection:
+    Provider_Name: 'MsiInstaller'
+    EventID:
+      - 1034
+      - 11724
+    Data|contains:
+      - 'Rustinel'
+      - 'CrowdStrike'
+      - 'SentinelOne'
+      - 'Sentinel Agent'
+      - 'Carbon Black'
+      - 'Elastic Agent'
+      - 'Wazuh'
+      - 'Cortex XDR'
+      - 'Sophos'
+      - 'Symantec Endpoint'
+      - 'Sysmon'
+      - 'Windows Defender'
+  condition: selection
+falsepositives:
+  - Planned EDR migration or agent upgrades that uninstall the prior MSI package.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [application]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without installing or
+    removing security MSI packages on hosted CI runners.
+  tuning:
+    - surface: Data
+      guidance: Add your organization's specific security-agent MSI product names.
+  negatives:
+    - reason: uninstalling an ordinary office or utility MSI
+      fields:
+        Provider_Name: 'MsiInstaller'
+        EventID: '1034'
+        Data: 'Windows Installer removed the product. Product Name: 7-Zip 24.08 (x64).'

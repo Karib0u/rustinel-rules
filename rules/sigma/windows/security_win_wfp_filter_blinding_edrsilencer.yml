@@ -1,0 +1,70 @@
+title: Windows Filtering Platform Filter Added to Block Security Telemetry (5447)
+id: 311725c4-0d6f-4fd3-ac49-ce9b077e2252
+status: experimental
+description: >
+  Detects Windows Filtering Platform (WFP) filter changes (Security event 5447)
+  blocking outbound traffic for security/EDR processes (EDRSilencer technique)
+  or adding custom block filters targeting known EDR images. Requires Filtering
+  Platform Policy Change auditing.
+references:
+  - https://attack.mitre.org/techniques/T1562/004/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5447
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.t1562.004
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_eid:
+    EventID: 5447
+  selection_block:
+    Action|contains:
+      - 'Block'
+      - '%%14597'
+  selection_edr_target:
+    Conditions|contains:
+      - 'rustinel'
+      - 'msmpeng'
+      - 'mssense'
+      - 'csfalcon'
+      - 'sentinelagent'
+      - 'cb.exe'
+      - 'elastic-agent'
+      - 'wazuh'
+  selection_filter_name:
+    FilterName|contains:
+      - 'EDRSilencer'
+      - 'Block EDR'
+      - 'Custom Outbound Filter'
+  condition: selection_eid and ((selection_block and selection_edr_target) or selection_filter_name)
+falsepositives:
+  - None expected for legitimate environments; security agents should never be
+    blocked via custom WFP filters.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Requires Filtering Platform Policy Change auditing and WFP filter API calls;
+    verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: selection_edr_target
+      guidance: Add your organization's deployed EDR binary names if not already listed.
+  negatives:
+    - reason: standard WFP allow filter for a browser
+      fields:
+        EventID: '5447'
+        Action: 'Allow'
+        FilterName: 'Browser Allow'
+        Conditions: 'chrome.exe'
+    - reason: WFP block filter targeting an unrelated application
+      fields:
+        EventID: '5447'
+        Action: 'Block'
+        FilterName: 'Block Legacy FTP'
+        Conditions: 'ftpclient.exe'

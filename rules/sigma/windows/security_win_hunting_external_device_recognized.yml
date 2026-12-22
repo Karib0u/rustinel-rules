@@ -1,0 +1,48 @@
+title: External Storage or USB Device Recognized (6416 Hunting)
+id: 74601a43-1664-43e7-bc82-4bced245fc4d
+status: experimental
+description: >
+  Detects Windows Plug and Play external storage or USB device recognition
+  (Security event 6416) for removable storage hunting and physical access /
+  insider data-movement triage. Requires PnP Activity auditing.
+references:
+  - https://attack.mitre.org/techniques/T1200/
+  - https://attack.mitre.org/techniques/T1052/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.exfiltration
+  - attack.t1200
+  - attack.t1052.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 6416
+    ClassName:
+      - 'DiskDrive'
+      - 'USB'
+      - 'WPD'
+  condition: selection
+falsepositives:
+  - Users connecting routine USB thumb drives, smartphones, or external disks.
+level: low
+rustinel:
+  roles: [workstation, server]
+  telemetry: [security]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Requires physical/virtual USB device attachment and PnP auditing; verified
+    via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: VendorIds
+      guidance: Exclude corporate docking stations and standard peripheral VendorIds.
+  negatives:
+    - reason: internal PCI or display device recognition
+      fields:
+        EventID: '6416'
+        ClassName: 'Display'
+        DeviceDescription: 'Microsoft Basic Display Adapter'

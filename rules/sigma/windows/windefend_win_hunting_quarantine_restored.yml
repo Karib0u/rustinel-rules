@@ -1,0 +1,39 @@
+title: Microsoft Defender Quarantined Item Restored (1009 Hunting)
+id: 10490e4b-c66c-408c-bc82-8f6f6da3295d
+status: experimental
+description: >
+  Detects Microsoft Defender Operational event 1009 indicating that a previously
+  quarantined item was restored to disk. Adversaries with local admin access
+  sometimes restore quarantined offensive tools after adding an exclusion.
+references:
+  - https://attack.mitre.org/techniques/T1562/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  selection:
+    EventID: 1009
+  condition: selection
+falsepositives:
+  - Administrators or developers restoring false-positive detections from quarantine.
+level: medium
+rustinel:
+  roles: [workstation, server]
+  telemetry: [windefend]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: Path
+      guidance: Review restored paths alongside recent 5007 exclusion events.
+  negatives:
+    - reason: Defender scan finished event (1001)
+      fields:
+        EventID: '1001'
+        Path: 'file:_C:\Users\Public\tool.exe'

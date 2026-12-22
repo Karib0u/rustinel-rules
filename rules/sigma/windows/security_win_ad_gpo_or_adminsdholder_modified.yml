@@ -1,0 +1,61 @@
+title: Active Directory GPO or AdminSDHolder Attribute Modified (5136)
+id: 6192693a-5bad-47ab-91e6-7cc1661c6566
+status: experimental
+description: >
+  Detects Directory Service object modifications (Security event 5136) targeting
+  AdminSDHolder permissions or Group Policy Object (GPO) extension and file-path
+  attributes. Modifying AdminSDHolder grants persistent domain-wide privilege
+  escalation via SDProp; modifying GPO attributes enables domain-wide execution.
+  Requires Directory Service Changes auditing on domain controllers.
+references:
+  - https://attack.mitre.org/techniques/T1484/001/
+  - https://attack.mitre.org/techniques/T1098/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.privilege-escalation
+  - attack.t1484.001
+  - attack.t1098
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_eid:
+    EventID: 5136
+  selection_adminsdholder:
+    ObjectDN|contains: 'CN=AdminSDHolder,'
+    AttributeLDAPDisplayName: 'nTSecurityDescriptor'
+  selection_gpo:
+    ObjectDN|contains: 'CN=Policies,CN=System,'
+    AttributeLDAPDisplayName:
+      - 'gPCMachineExtensionNames'
+      - 'gPCUserExtensionNames'
+      - 'gPCFileSysPath'
+      - 'nTSecurityDescriptor'
+  condition: selection_eid and (selection_adminsdholder or selection_gpo)
+falsepositives:
+  - Authorized Group Policy authoring by Domain Admins.
+level: high
+rustinel:
+  roles: [domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Requires an Active Directory domain controller with Directory Service Changes
+    auditing; verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: SubjectUserName
+      guidance: Scope GPO edits to approved Group Policy administrator accounts if GPO changes are frequent.
+  negatives:
+    - reason: modifying an ordinary user description attribute
+      fields:
+        EventID: '5136'
+        ObjectDN: 'CN=Alice,OU=Users,DC=corp,DC=local'
+        AttributeLDAPDisplayName: 'description'
+    - reason: modifying a non-security GPO version attribute
+      fields:
+        EventID: '5136'
+        ObjectDN: 'CN={31B2F340},CN=Policies,CN=System,DC=corp,DC=local'
+        AttributeLDAPDisplayName: 'versionNumber'

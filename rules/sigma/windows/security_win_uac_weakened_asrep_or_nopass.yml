@@ -1,0 +1,47 @@
+title: User Account Control Weakened for AS-REP Roasting or Password Not Required (4738)
+id: c0420210-3818-47e3-bc64-c12e26ca6ceb
+status: experimental
+description: >
+  Detects Security event 4738 modifying a user account's UserAccountControl to
+  enable DONT_REQ_PREAUTH (%%2096, enabling AS-REP roasting) or PASSWD_NOTREQD
+  (%%2082, allowing blank passwords). Requires User Account Management auditing.
+references:
+  - https://attack.mitre.org/techniques/T1558/004/
+  - https://attack.mitre.org/techniques/T1098/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.persistence
+  - attack.t1558.004
+  - attack.t1098
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4738
+    UserAccountControl|contains:
+      - '%%2096'
+      - '%%2082'
+  condition: selection
+falsepositives:
+  - Legacy Kerberos interoperability accounts explicitly configured without pre-auth.
+level: high
+rustinel:
+  roles: [domain_controller, server]
+  telemetry: [security]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 for UAC flag strings
+    %%2096 and %%2082.
+  tuning:
+    - surface: TargetUserName
+      guidance: Exclude legacy service accounts only when documented and monitored.
+  negatives:
+    - reason: normal account modification without UAC weakening flags
+      fields:
+        EventID: '4738'
+        TargetUserName: 'alice'
+        UserAccountControl: '%%2080'
