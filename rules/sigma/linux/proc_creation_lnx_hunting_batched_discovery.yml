@@ -1,0 +1,63 @@
+title: Batched Host Discovery in One Shell Command (Hunting)
+id: 16d95dc2-6723-49f2-9d7a-4d86de50b19b
+status: experimental
+description: >
+  Detects a single inline shell command that covers at least four kinds of host
+  discovery: identity, system, network, processes, sudo rights and local accounts.
+  Automated operators batch these to save round trips, and so do some scripts. It also
+  covers SSH footholds that have no web server parent. A lead, not proof of automation.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1082/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.discovery
+  - attack.t1082
+  - attack.t1033
+  - attack.t1016
+  - attack.t1057
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_shell:
+    Image|endswith:
+      - '/sh'
+      - '/bash'
+      - '/dash'
+      - '/zsh'
+      - '/busybox'
+    CommandLine|re: '\s-[a-z]*c\s'
+  recon_identity:
+    CommandLine|re: '(?:^|[\s;&|"''])(?:id|whoami)(?:[\s;&|"'']|$)'
+  recon_system:
+    CommandLine|re: 'uname\s+-|/etc/(?:os-release|issue)|(?:^|[\s;&|"''])hostname(?:[\s;&|"'']|$)'
+  recon_network:
+    CommandLine|re: '(?:^|[\s;&|"''])(?:ip\s+(?:-\S+\s+)*(?:a|addr|r|route)|ifconfig|ss\s+-|netstat\s+-|arp\s+-)'
+  recon_process:
+    CommandLine|re: '(?:^|[\s;&|"''])ps\s+-?[a-z]*[efx]'
+  recon_sudo:
+    CommandLine|re: 'sudo\s+(?:-n\s+)?-l'
+  recon_accounts:
+    CommandLine|contains: '/etc/passwd'
+  condition: selection_shell and 4 of recon_*
+falsepositives:
+  - Inventory, support-bundle and configuration-management commands run inline.
+level: medium
+rustinel:
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: atomic
+  tuning:
+    - surface: ParentImage
+      guidance: Exclude inventory and configuration-management agents by full path.
+  negatives:
+    - reason: two discovery commands
+      fields:
+        Image: /usr/bin/bash
+        CommandLine: bash -c 'id; uname -a'
+    - reason: a script file instead of an inline command
+      fields:
+        Image: /usr/bin/bash
+        CommandLine: bash /opt/support/collect.sh

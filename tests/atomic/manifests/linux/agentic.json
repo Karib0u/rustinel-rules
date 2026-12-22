@@ -1,0 +1,53 @@
+{
+  "tests": [
+    {
+      "id": "f40ab245-df91-4920-8e82-18de37e98629",
+      "name": "linux_database_server_script_write",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/database_server_script_write.sh"
+    },
+    {
+      "id": "45f2eed2-69f3-4d4c-b747-8f8517006e3c",
+      "name": "linux_webserver_tree_secret_read",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webserver_tree_secret_read.sh"
+    },
+    {
+      "id": "fa9b4f19-2aa6-4123-aae2-2c78a8a7ac64",
+      "name": "linux_webserver_command_burst",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webserver_command_burst.sh"
+    },
+    {
+      "id": "859a0dc6-f813-487d-9fa3-f320e9579b95",
+      "name": "linux_webshell_write_then_shell",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webshell_write_then_shell.sh"
+    },
+    {
+      "id": "9eb09420-9fe8-40ff-ac77-dc64c67ea99b",
+      "name": "linux_webhook_oast_url",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webhook_oast_url.sh"
+    },
+    {
+      "id": "bc2aeb52-e378-4859-a9d0-b2988df34980",
+      "name": "linux_webserver_intrusion_chain",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/webserver_intrusion_chain.sh"
+    },
+    {
+      "id": "16d95dc2-6723-49f2-9d7a-4d86de50b19b",
+      "name": "linux_batched_discovery",
+      "platform": "linux",
+      "engine": "sigma",
+      "script": "linux/batched_discovery.sh"
+    }
+  ]
+}
