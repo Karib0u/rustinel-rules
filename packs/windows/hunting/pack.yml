@@ -37,7 +37,6 @@ attack_coverage:
   - T1053.002
   - T1053.005
   - T1055
-  - T1055.001
   - T1055.002
   - T1055.012
   - T1059
@@ -178,6 +177,5 @@ rules:
           - cdc6b081-a88a-429e-99db-825ccb02af94   # Command-Line Access to AI or Developer Credential Stores (Windows Hunting)
           - e5dcbdba-4c9a-4dd9-9ca4-5a3dd1332bb6   # Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Windows Hunting Base)
           - b4fe7895-6540-4bd2-9381-a6606e4c8fe1   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Windows Hunting)
-          - 411fba77-a76c-4069-9fbf-1b517634f96b   # Remote Thread Created With Unbacked Start Address (Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

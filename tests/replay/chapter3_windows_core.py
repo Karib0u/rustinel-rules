@@ -260,21 +260,6 @@ CASES = {
             1,
         ),
     ],
-    "create_remote_thread_win_hunting_unbacked_start_address": [
-        (
-            "remote thread with unbacked start address",
-            [
-                {
-                    "SourceImage": r"C:\Users\Public\loader.exe",
-                    "SourceProcessId": "4100",
-                    "TargetImage": SYS + "notepad.exe",
-                    "TargetParentProcessId": "900",
-                    "StartAddress": "0x0000024500100000",
-                }
-            ],
-            1,
-        ),
-    ],
 }
 
 

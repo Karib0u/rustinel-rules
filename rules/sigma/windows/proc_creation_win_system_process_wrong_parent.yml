@@ -22,22 +22,22 @@ detection:
   selection_parent_present:
     ParentImage|contains: '\'
   selection_svchost:
-    Image|endswith: '\svchost.exe'
+    Image: 'C:\Windows\System32\svchost.exe'
   filter_svchost_parent:
     ParentImage:
       - 'C:\Windows\System32\services.exe'
       - 'C:\Windows\System32\RpcEptMapper.exe'
       - 'C:\ProgramData\Microsoft\Windows Defender\Platform\MsMpEng.exe'
   selection_lsass_services:
-    Image|endswith:
-      - '\lsass.exe'
-      - '\services.exe'
+    Image:
+      - 'C:\Windows\System32\lsass.exe'
+      - 'C:\Windows\System32\services.exe'
   filter_wininit_parent:
     ParentImage: 'C:\Windows\System32\wininit.exe'
   selection_wininit_csrss:
-    Image|endswith:
-      - '\wininit.exe'
-      - '\csrss.exe'
+    Image:
+      - 'C:\Windows\System32\wininit.exe'
+      - 'C:\Windows\System32\csrss.exe'
   filter_smss_parent:
     ParentImage: 'C:\Windows\System32\smss.exe'
   condition: >
