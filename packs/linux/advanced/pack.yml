@@ -25,6 +25,7 @@ attack_coverage:
   - T1059.006
   - T1070.002
   - T1070.003
+  - T1070.004
   - T1071
   - T1071.004
   - T1090
@@ -66,6 +67,7 @@ attack_coverage:
   - T1574.006
   - T1610
   - T1611
+  - T1620
 telemetry_requirements:
   - file_event
   - file_delete
@@ -129,6 +131,11 @@ rules:
           - fa9b4f19-2aa6-4123-aae2-2c78a8a7ac64   # Burst of Distinct Shell Commands From One Server Process (Linux)
           - bc2aeb52-e378-4859-a9d0-b2988df34980   # Web Server Account Progressing Through an Intrusion (Linux)
           - 45f2eed2-69f3-4d4c-b747-8f8517006e3c   # Secret File Named on a Command Line Below a Web Server
+          - 882baeaf-a0b5-4174-93de-10ac932900be   # Fileless Execution From Memory File Descriptor (Linux)
+          - c908a9ea-d424-415b-acc5-5b9ec3c26628   # Execution of an Unlinked or Deleted Binary (Linux)
+          - 776dce23-abe1-4568-8c2a-2042cfa7dbb0   # SUID or SGID Binary Executed Under a Web Server (Linux)
+          - 21386c04-ea97-42bf-8402-9ed2f512569b   # Binary or Script Executed From Staging Path Under a Web Server (Linux)
+          - 977ec650-622c-48b9-a300-650bf296b674   # Interactive PTY or TTY Shell Spawned Under a Web or Database Service (Linux)
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

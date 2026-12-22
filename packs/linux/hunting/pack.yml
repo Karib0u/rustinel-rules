@@ -29,6 +29,7 @@ attack_coverage:
   - T1059.006
   - T1070.002
   - T1070.003
+  - T1070.004
   - T1071
   - T1071.004
   - T1082
@@ -71,6 +72,7 @@ attack_coverage:
   - T1574.006
   - T1610
   - T1611
+  - T1620
 telemetry_requirements:
   - process_creation
 test_status: mixed
