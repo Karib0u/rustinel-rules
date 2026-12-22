@@ -14,6 +14,7 @@ references:
   - https://attack.mitre.org/techniques/T1546/003/
 author: rustinel-rules
 date: 2026-07-09
+modified: 2026-12-22
 tags:
   - attack.persistence
   - attack.privilege-escalation
@@ -28,7 +29,11 @@ detection:
       - 'ActiveScriptEventConsumer'
       - '__EventFilter'
       - '__FilterToConsumerBinding'
-  condition: selection
+  # Inventory reads. Microsoft Defender lists these classes in every namespace.
+  # Creating or deleting a subscription is PutInstance or DeleteInstance.
+  filter_read:
+    Operation|re: '(?i)^Start IWbemServices::ExecQuery - \S+ : select\s'
+  condition: selection and not filter_read
 falsepositives:
   - SCCM and some enterprise monitoring agents create legitimate subscriptions;
     filter Operation values for the known-good consumer names on those hosts.
@@ -57,3 +62,9 @@ rustinel:
     - reason: Standard WMI GetObject call
       fields:
         Operation: 'Start IWbemServices::GetObject - root\cimv2 : Win32_ComputerSystem'
+    - reason: Microsoft Defender listing event filters
+      fields:
+        Operation: 'Start IWbemServices::ExecQuery - root\subscription : select * from __EventFilter'
+    - reason: Microsoft Defender listing filter to consumer bindings
+      fields:
+        Operation: 'Start IWbemServices::ExecQuery - root\default : select * from __FilterToConsumerBinding'

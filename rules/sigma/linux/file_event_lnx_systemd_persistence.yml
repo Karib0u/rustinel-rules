@@ -3,15 +3,15 @@ id: 3d4e5f60-7182-4394-9da5-2e3f4a5b6c73
 status: test
 description: >
   Detects creation of a systemd service, timer, socket or drop-in override in a
-  system, runtime or per-user unit directory. Package installations and updates
-  can produce these events.
+  system, runtime or per-user unit directory. Units that a package manager installs
+  in the vendor directory are excluded.
 references:
   - https://github.com/Karib0u/rustinel/issues/686
   - https://attack.mitre.org/techniques/T1543/002/
   - https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html
 author: rustinel-rules
 date: 2026-06-04
-modified: 2026-11-27
+modified: 2026-12-22
 tags:
   - attack.persistence
   - attack.privilege-escalation
@@ -41,10 +41,16 @@ detection:
     TargetFilename|startswith:
       - '/var/lib/containerd/'
       - '/var/lib/docker/'
-  condition: selection_path and (selection_ext or selection_ext_dropin) and not filter_container_unpack
+  # Vendor units only. A package manager writing to /etc or /run still alerts.
+  filter_pkg:
+    Image|re: '^/(usr/)?s?bin/(dpkg|rpm|dnf|yum|apt|apt-get)$'
+    TargetFilename|startswith:
+      - '/lib/systemd/system/'
+      - '/usr/lib/systemd/system/'
+  condition: selection_path and (selection_ext or selection_ext_dropin) and not 1 of filter_*
 falsepositives:
   - Image unpacking under custom runtime storage paths or by other runtimes.
-  - Package installation and updates that ship systemd units.
+  - Package scripts that write units or drop-ins outside the vendor directory.
 level: medium
 rustinel:
   telemetry:
@@ -55,7 +61,7 @@ rustinel:
     - surface: "Image"
       guidance: "Exclude approved configuration-management agents (ansible, puppet, chef, salt) that deploy units on a schedule."
     - surface: "TargetFilename"
-      guidance: "Package managers write units constantly; scope to hosts where unit changes are unexpected, or filter on the unit name of known-good software."
+      guidance: "Scope to hosts where unit changes are unexpected, or filter on the unit name of known-good software."
     - surface: "filter_container_unpack"
       guidance: "Extend the startswith list when containerd or dockerd use a custom storage root."
   negatives:
@@ -67,6 +73,10 @@ rustinel:
       fields:
         Image: "/usr/bin/dockerd"
         TargetFilename: "/var/lib/docker/overlay2/ab12/diff/etc/systemd/system/web.service"
+    - reason: "dpkg installing a packaged vendor unit"
+      fields:
+        Image: "/usr/bin/dpkg"
+        TargetFilename: "/usr/lib/systemd/system/nginx.service"
     - reason: "a unit-looking file outside every systemd directory"
       fields:
         Image: "/usr/bin/vim"

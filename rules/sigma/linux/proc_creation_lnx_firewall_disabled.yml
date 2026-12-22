@@ -2,8 +2,8 @@ title: Linux Firewall Rules Flushed or Firewall Disabled
 id: a66f0d92-6e07-47ff-8c9a-400a00e3caec
 status: test
 description: >
-  Detects commands that flush iptables rules or the nftables ruleset, disable UFW,
-  or stop or disable the firewalld service.
+  Detects commands that flush an iptables table, a built-in iptables chain or the
+  nftables ruleset, disable UFW, or stop or disable the firewalld service.
 references:
   - https://attack.mitre.org/versions/v18/techniques/T1562/004/
   - https://man7.org/linux/man-pages/man8/iptables.8.html
@@ -19,9 +19,10 @@ logsource:
   category: process_creation
   product: linux
 detection:
+  # Flushing one user-defined chain is routine: dockerd does it at every start.
   selection_iptables:
     Image|re: '/(?:iptables(?:-nft|-legacy)?|xtables-(?:nft|legacy)-multi)$'
-    CommandLine|re: '^(?:\S*/)?(?:iptables(?:-nft|-legacy)?|xtables-(?:nft|legacy)-multi\s+iptables)\s+(?:.*\s)?(?:-F|--flush)(?:\s|$)'
+    CommandLine|re: '^(?:\S*/)?(?:iptables(?:-nft|-legacy)?|xtables-(?:nft|legacy)-multi\s+iptables)\s+(?:.*\s)?(?:-F|--flush)(?:\s*$|\s+-|\s+(?:INPUT|OUTPUT|FORWARD|PREROUTING|POSTROUTING)(?:\s|$))'
   selection_nft:
     Image|endswith: '/nft'
     CommandLine|re: '\sflush\s+ruleset(?:\s|;|$)'
@@ -53,6 +54,16 @@ rustinel:
       fields:
         Image: /usr/sbin/iptables
         CommandLine: iptables -L
+    - reason: dockerd flushing its own filter chain at startup
+      fields:
+        Image: /usr/sbin/xtables-nft-multi
+        CommandLine: /usr/sbin/iptables --wait -t filter -F DOCKER-FORWARD
+        ParentImage: /usr/bin/dockerd
+    - reason: dockerd flushing its own nat chain at startup
+      fields:
+        Image: /usr/sbin/xtables-nft-multi
+        CommandLine: /usr/sbin/iptables --wait -t nat -F DOCKER
+        ParentImage: /usr/bin/dockerd
     - reason: flushing a single nftables chain
       fields:
         Image: /usr/sbin/nft
