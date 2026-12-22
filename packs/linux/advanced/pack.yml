@@ -163,6 +163,12 @@ rules:
           - ec0342ae-b062-4d1b-8098-7e3e514a115b   # Linux Process Memory or Environment Credential Scraping via gdb, gcore, or /proc
           - bc86d45f-4fee-4b6a-b85c-33554c2d5f8a   # Linux DNS Resolver, Hosts File, or CA Trust Store Modified by Unexpected Process
           - f136a356-a5c1-4c29-acb0-e78f3f5653dc   # Sensitive Directories Archived Into Staging Path (Linux)
+          - 7053469e-5420-4211-bc04-e8ef76553a70   # DNS TXT Record Query (Linux Base)
+          - e0f88201-cf9a-42ed-8e75-fd56ca86b3a0   # High-Volume DNS TXT Query Burst to One Registered Domain (Linux)
+          - 028cf061-4680-4b4d-8546-bbdcde30e9d8   # DNS-over-HTTPS Resolver Query From Non-Browser Process (Linux)
+          - f831b413-1adb-4024-bc22-5ad8f41d9101   # User or Application Data File Renamed (Linux Ransomware Base)
+          - 7a288e4d-11c4-436f-b6a7-b34197512c6b   # Extension-Independent Mass File Rename Burst in Data Directories (Linux)
+          - 6b5a9d51-65da-4b2c-901d-8298e2cd7976   # Multi-Tactic Host Intrusion Kill Chain by One Account (Linux)
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)

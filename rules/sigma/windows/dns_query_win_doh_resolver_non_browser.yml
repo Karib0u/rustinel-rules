@@ -1,0 +1,61 @@
+title: DNS-over-HTTPS Resolver Query From Non-Browser Process (Windows)
+id: 5f273038-b261-474c-ad9a-3c9343d669a2
+status: experimental
+description: >
+  Detects a non-browser Windows process resolving well-known public
+  DNS-over-HTTPS (DoH) endpoints (dns.google, cloudflare-dns.com,
+  dns.quad9.net, doh.opendns.com, dns.nextdns.io, dns.adguard-dns.com). Malware
+  and offensive tooling use DoH to bypass corporate DNS inspection and sinkholes.
+references:
+  - https://attack.mitre.org/techniques/T1572/
+  - https://attack.mitre.org/techniques/T1071/004/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.t1572
+  - attack.t1071.004
+logsource:
+  category: dns_query
+  product: windows
+detection:
+  selection_doh:
+    QueryName|re: '(?i)^(?:dns\.google|cloudflare-dns\.com|mozilla\.cloudflare-dns\.com|dns\.quad9\.net|doh\.opendns\.com|dns\.nextdns\.io|dns\.adguard-dns\.com)\.?$'
+  selection_attributed:
+    Image|contains: '\'
+  filter_browsers:
+    Image:
+      - 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+      - 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe'
+      - 'C:\Program Files\Mozilla Firefox\firefox.exe'
+      - 'C:\Program Files (x86)\Mozilla Firefox\firefox.exe'
+      - 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+      - 'C:\Program Files\Microsoft\Edge\Application\msedge.exe'
+      - 'C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe'
+      - 'C:\Windows\System32\svchost.exe'
+  condition: selection_doh and selection_attributed and not filter_browsers
+falsepositives:
+  - Corporate DoH clients or VPN/secure-DNS agents.
+level: medium
+rustinel:
+  roles: [workstation, server]
+  telemetry: [dns_query]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across public DoH
+    endpoints, browser/svchost exclusions, and lookalike negatives.
+  tuning:
+    - surface: filter_browsers
+      guidance: Add full anchored paths of approved secure-DNS or VPN clients.
+  negatives:
+    - reason: Chrome resolving dns.google
+      fields:
+        Image: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        QueryName: dns.google
+        QueryRegisteredDomain: dns.google
+    - reason: lookalike host ending in example.com
+      fields:
+        Image: 'C:\Windows\System32\curl.exe'
+        QueryName: cloudflare-dns.com.example.com
+        QueryRegisteredDomain: example.com

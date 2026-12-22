@@ -1,0 +1,68 @@
+title: DNS-over-HTTPS Resolver Query From Non-Browser Process (Linux)
+id: 028cf061-4680-4b4d-8546-bbdcde30e9d8
+status: experimental
+description: >
+  Detects a non-browser Linux process resolving well-known public DNS-over-HTTPS
+  (DoH) endpoints (dns.google, cloudflare-dns.com, dns.quad9.net,
+  doh.opendns.com, dns.nextdns.io, dns.adguard-dns.com). Malware and offensive
+  agents use DoH to hide C2 and OAST lookups from local DNS resolvers and
+  network DNS monitoring.
+references:
+  - https://attack.mitre.org/techniques/T1572/
+  - https://attack.mitre.org/techniques/T1071/004/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.t1572
+  - attack.t1071.004
+logsource:
+  category: dns_query
+  product: linux
+detection:
+  selection_doh:
+    QueryName|re: '(?i)^(?:dns\.google|cloudflare-dns\.com|mozilla\.cloudflare-dns\.com|dns\.quad9\.net|doh\.opendns\.com|dns\.nextdns\.io|dns\.adguard-dns\.com)\.?$'
+  selection_attributed:
+    Image|startswith: '/'
+  filter_browsers:
+    Image:
+      - '/usr/bin/firefox'
+      - '/usr/lib/firefox/firefox'
+      - '/usr/bin/google-chrome'
+      - '/opt/google/chrome/chrome'
+      - '/usr/bin/chromium'
+      - '/usr/bin/chromium-browser'
+      - '/usr/bin/brave-browser'
+      - '/opt/brave.com/brave/brave'
+      - '/usr/lib/systemd/systemd-resolved'
+  condition: selection_doh and selection_attributed and not filter_browsers
+falsepositives:
+  - Custom DoH stub resolvers (cloudflared proxy-dns, dnscrypt-proxy) or
+    developer tools explicitly configured to use public DoH.
+level: medium
+rustinel:
+  roles: [server, workstation]
+  telemetry: [dns_query]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across public DoH
+    endpoints, browser exclusions, and lookalike domain negatives.
+  tuning:
+    - surface: filter_browsers
+      guidance: Add full anchored paths of approved DoH stub resolvers deployed in your fleet.
+  negatives:
+    - reason: Firefox resolving mozilla.cloudflare-dns.com
+      fields:
+        Image: /usr/bin/firefox
+        QueryName: mozilla.cloudflare-dns.com
+        QueryRegisteredDomain: cloudflare-dns.com
+    - reason: lookalike subdomain under another domain
+      fields:
+        Image: /usr/bin/curl
+        QueryName: dns.google.example.com
+        QueryRegisteredDomain: example.com
+    - reason: unattributed DNS query without Image
+      fields:
+        QueryName: dns.google
+        QueryRegisteredDomain: dns.google

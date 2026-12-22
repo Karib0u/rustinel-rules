@@ -1,0 +1,59 @@
+title: Multi-Tactic Host Intrusion Kill Chain by One Account (Linux)
+id: 6b5a9d51-65da-4b2c-901d-8298e2cd7976
+status: experimental
+description: >
+  Correlates at least three distinct high-signal attack stages executed by the
+  same Linux user within one hour: download-pipe-shell, base64-pipe-shell,
+  memfd fileless execution, unlinked binary execution, OAST/webhook callback,
+  cloud metadata credential request, or staging-directory secret archiving.
+  Raises scattered individual alerts as one critical host-compromise incident.
+references:
+  - https://attack.mitre.org/techniques/T1059/004/
+  - https://attack.mitre.org/techniques/T1560/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.credential-access
+  - attack.exfiltration
+  - attack.t1059.004
+  - attack.t1560.001
+generate: true
+correlation:
+  type: temporal
+  rules:
+    - 94fb53c7-debd-4287-99e4-6eb0ba923731
+    - d24c4943-3e22-481f-99ee-ca631b8a77af
+    - 882baeaf-a0b5-4174-93de-10ac932900be
+    - c908a9ea-d424-415b-acc5-5b9ec3c26628
+    - 9eb09420-9fe8-40ff-ac77-dc64c67ea99b
+    - 94f6d29a-b19b-4bb2-9283-f3d6f9976811
+    - f136a356-a5c1-4c29-acb0-e78f3f5653dc
+  group-by:
+    - User
+  timespan: 1h
+  condition:
+    gte: 3
+falsepositives:
+  - Authorized red-team exercises or purple-team atomic test runs.
+level: critical
+rustinel:
+  min_engine: '1.13.0'
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Multi-stage temporal correlation verified via offline replay against
+    Rustinel v1.13.0 for 3-stage trigger, 2-stage silence, user isolation, and
+    1-hour window expiry.
+  tuning:
+    - surface: timespan
+      guidance: Lengthen to 2h on low-noise servers to catch slower human-operated intrusions.
+  negatives:
+    - reason: a single OAST callback without other kill-chain stages
+      fields:
+        Image: /usr/bin/curl
+        CommandLine: curl -s https://webhook.site/abc
+        User: deploy
+        count: 3

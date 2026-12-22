@@ -1,0 +1,48 @@
+title: Extension-Independent Mass File Rename Burst in Data Directories (Linux)
+id: 7a288e4d-11c4-436f-b6a7-b34197512c6b
+status: experimental
+description: >
+  Detects a single process renaming at least seventy-five distinct files inside
+  user or application data directories (/home, /var/www, /srv, /opt) within one
+  minute regardless of target extension. Complements extension-list ransomware
+  detection when ransomware appends randomized or novel extensions.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1486
+correlation:
+  type: value_count
+  rules:
+    - f831b413-1adb-4024-bc22-5ad8f41d9101
+  group-by:
+    - ProcessId
+    - Image
+  timespan: 1m
+  condition:
+    field: TargetFilename
+    gte: 75
+falsepositives:
+  - Bulk file migrations, release deployments, or compilers rewriting source trees.
+level: high
+rustinel:
+  min_engine: '1.10.0'
+  roles: [server, workstation]
+  telemetry: [file_rename]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Value-count threshold (75 distinct files in 1m), process grouping, and
+    window expiry verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above deployment rename spikes or exclude deployment tools on the base rule.
+  negatives:
+    - reason: the same file renamed 100 times by one process
+      fields:
+        Image: /usr/bin/python3
+        TargetFilename: /home/alice/docs/report.dat
+        ProcessId: '4100'
+        count: 100

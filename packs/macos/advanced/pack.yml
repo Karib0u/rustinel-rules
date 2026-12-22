@@ -130,6 +130,11 @@ rules:
           - b8329f4f-1d53-4fef-8041-4ce7d1e32a8b   # macOS System Integrity Protection, Boot Arguments, or Kernel Extension Load Attempt
           - 014d067d-cd70-4320-8d96-c32ec2801b81   # macOS defaults write Persistence or UI Evasion (LoginWindow / LSUIElement / Hidden Files)
           - ced30d90-4926-4742-9e80-fddeafe51761   # macOS DNS Resolver, Proxy, or Hosts File Tampering via CLI
+          - 911eab45-edf4-47b8-b4b5-39f073d3b8bb   # DNS TXT Record Query (macOS Base)
+          - 1f6e7f03-00a2-4b98-a87b-3d5dfd4a62a8   # High-Volume DNS TXT Query Burst to One Registered Domain (macOS)
+          - d62dee76-e1b8-46cf-b252-1e088d059189   # DNS-over-HTTPS Resolver Query From Non-Browser Process (macOS)
+          - 418e63e3-c112-4ca4-84a1-d0201ccf5945   # User Data File Renamed (macOS Ransomware Base)
+          - 47d474fa-a7cb-4a7f-aea0-0aff5021672a   # Extension-Independent Mass File Rename Burst in User Data (macOS)
         yara:
           - yara-macos-coinminer-strings   # XMRig miner presence in Mach-O binaries (yara)
         ioc:
