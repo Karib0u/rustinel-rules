@@ -88,6 +88,8 @@ attack_coverage:
   - T1550.002
   - T1552.001
   - T1552.002
+  - T1552.004
+  - T1552.005
   - T1555.004
   - T1556
   - T1556.002
@@ -226,6 +228,12 @@ rules:
           - 992c4865-9dd2-4037-9f62-a9f2fdaf3cb3   # Credential Sweep Across Several Built-In Windows Tools
           - 6ce1ebde-3a95-41bf-904d-6dd267ef4452   # Request-Capture Service URL on a Command Line (Windows)
           - a294f3be-274a-403a-a745-183ebe6af591   # Burst of Distinct Shell Commands From One Server Process (Windows)
+          - 27c53c38-e660-4ec7-903b-b7a1976f3b85   # Request-Capture or OAST Service DNS Query From Unexpected Process (Windows)
+          - a7eba38f-5a70-4dcc-a22d-d689350b6bbb   # Burst of Distinct OAST or Request-Capture Subdomains (Windows)
+          - 6dee7e1c-04ff-461c-a5a1-fe8595817d3e   # Shell or Script Host Connecting to Cloud Instance Metadata Service (Windows)
+          - a9d22eed-58f7-4258-bef6-7b7623df07db   # Cloud Instance Metadata Credential Request from the Command Line (Windows)
+          - 05a76698-9110-4743-97f5-e52821d630bd   # Secret File Named on a Command Line Below a Web Server (Windows)
+          - a340ca88-2d29-4abf-9006-cbcd4bc2af49   # Web Server Account Progressing Through an Intrusion (Windows)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

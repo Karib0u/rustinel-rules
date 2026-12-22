@@ -1,0 +1,57 @@
+title: Web Server Account Progressing Through an Intrusion (Windows)
+id: a340ca88-2d29-4abf-9006-cbcd4bc2af49
+status: experimental
+description: >
+  Detects at least three distinct stages by one Windows account in thirty
+  minutes: a web/SQL server starting a shell directly or indirectly, a secret
+  file named on a command line below a web server, a request-capture service URL
+  used on a command line, or cloud metadata credentials requested. Windows
+  counterpart of the Linux web-server intrusion chain (bc2aeb52).
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.credential-access
+  - attack.command-and-control
+  - attack.t1505.003
+  - attack.t1552.001
+  - attack.t1102.002
+generate: true
+correlation:
+  type: temporal
+  rules:
+    - 157ffa4c-89d0-4b92-9119-66ca256eea60
+    - 81056882-e532-4524-aa1b-8873b002ba21
+    - 05a76698-9110-4743-97f5-e52821d630bd
+    - 6ce1ebde-3a95-41bf-904d-6dd267ef4452
+    - a9d22eed-58f7-4258-bef6-7b7623df07db
+  group-by:
+    - User
+  timespan: 30m
+  condition:
+    gte: 3
+falsepositives:
+  - Authorized penetration tests.
+level: critical
+rustinel:
+  # v1.10.0 skips events missing a group key field instead of grouping them together.
+  min_engine: '1.10.0'
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: Replayed on the pinned engine only. A live Windows atomic is still to be written.
+  tuning:
+    - surface: timespan
+      guidance: Lengthen the window for slower intrusions once the base rules are quiet.
+  negatives:
+    - reason: a single web server shell helper on its own
+      fields:
+        Image: 'C:\Windows\System32\cmd.exe'
+        CommandLine: 'cmd.exe /c C:\app\healthcheck.cmd'
+        ParentImage: 'C:\Windows\System32\inetsrv\w3wp.exe'
+        AncestorImages: ['C:\Windows\System32\inetsrv\w3wp.exe']
+        User: 'IIS APPPOOL\DefaultAppPool'
