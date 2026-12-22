@@ -1,0 +1,52 @@
+title: Server-Side Script Written by a Database Process (Linux)
+id: f40ab245-df91-4920-8e82-18de37e98629
+status: experimental
+description: >
+  Detects a database server process writing a PHP, JSP or ASP.NET script. SQL
+  injection can turn into code execution this way: the attacker points the MySQL
+  general log at a web directory, or uses INTO OUTFILE or COPY.
+  Google reported this sequence in an ARTEX-assisted intrusion. The event shows the
+  path and writer, not the file content.
+references:
+  - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+author: rustinel-rules
+date: 2026-12-21
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_writer:
+    Image|re: '/(?:mysqld|mariadbd|postgres)$'
+  selection_script:
+    TargetFilename|re: '(?i)\.(?:php[0-9]?|phtml|jspx?|war|aspx?|ashx)$'
+  condition: selection_writer and selection_script
+falsepositives:
+  - A database export job configured to write files with a script extension.
+level: high
+rustinel:
+  roles: [server, web_server]
+  telemetry: [file_event]
+  expected_false_positive_level: low
+  test_status: atomic
+  tuning:
+    - surface: TargetFilename
+      guidance: Exclude the exact output path of an approved export job.
+  negatives:
+    - reason: general log written to its normal location
+      fields:
+        Image: '/usr/sbin/mysqld'
+        TargetFilename: '/var/lib/mysql/general.log'
+    - reason: table data file
+      fields:
+        Image: '/usr/sbin/mysqld'
+        TargetFilename: '/var/lib/mysql/shop/orders.ibd'
+    - reason: a client tool writing a file is not the database server
+      fields:
+        Image: '/usr/bin/mysqldump'
+        TargetFilename: '/var/backups/site.php'

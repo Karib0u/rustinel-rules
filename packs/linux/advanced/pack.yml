@@ -15,10 +15,12 @@ license: DRL-1.1
 extends:
   - linux-essential
 attack_coverage:
+  - T1003.008
   - T1014
   - T1027
   - T1048.003
   - T1053.003
+  - T1059
   - T1059.004
   - T1059.006
   - T1070.002
@@ -30,11 +32,13 @@ attack_coverage:
   - T1098
   - T1098.004
   - T1102
+  - T1102.002
   - T1105
   - T1110
   - T1110.001
   - T1110.003
   - T1136.001
+  - T1190
   - T1219
   - T1222.002
   - T1486
@@ -49,6 +53,8 @@ attack_coverage:
   - T1548
   - T1548.001
   - T1548.003
+  - T1552.001
+  - T1552.004
   - T1552.005
   - T1556.003
   - T1562.001
@@ -117,6 +123,12 @@ rules:
           - 15cb5c1c-6efa-4efd-824d-55d00e267e99   # Root Shell Spawned Through a Sudo-Allowed GTFOBins Binary
           - 67939867-7f50-4c9c-a51f-143ffdcc3c69   # Linux eBPF Sensor Unload or Rustinel Service Tampering
           - ab0bf2b9-a0a2-4bd7-ab5f-33e930ad3b58   # Rustinel Configuration, Rules or Service File Modified by Unexpected Process (Linux)
+          - f40ab245-df91-4920-8e82-18de37e98629   # Server-Side Script Written by a Database Process (Linux)
+          - 859a0dc6-f813-487d-9fa3-f320e9579b95   # Web Server Wrote a Script Then Started a Shell (Linux)
+          - 9eb09420-9fe8-40ff-ac77-dc64c67ea99b   # Request-Capture Service URL on a Command Line (Linux)
+          - fa9b4f19-2aa6-4123-aae2-2c78a8a7ac64   # Burst of Distinct Shell Commands From One Server Process (Linux)
+          - bc2aeb52-e378-4859-a9d0-b2988df34980   # Web Server Account Progressing Through an Intrusion (Linux)
+          - 45f2eed2-69f3-4d4c-b747-8f8517006e3c   # Secret File Named on a Command Line Below a Web Server
         yara:
           - yara-lnx-sliver-implant   # Sliver C2 implant artifacts in Linux ELF (yara)
           - yara-lnx-xmrig-coinminer   # XMRig miner presence in Linux ELF binaries (yara)
