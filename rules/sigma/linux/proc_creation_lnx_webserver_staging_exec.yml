@@ -13,6 +13,7 @@ references:
   - https://github.com/Karib0u/rustinel/blob/v1.13.0/docs/linux-process-fields.md
 author: rustinel-rules
 date: 2026-12-22
+modified: 2026-12-23
 tags:
   - attack.execution
   - attack.persistence
@@ -36,6 +37,8 @@ detection:
       - '/dotnet'
   selection_ancestor_php:
     AncestorImages|re: '/php(-fpm|-cgi)?[0-9.]*$'
+  selection_ancestor_execpath:
+    ParentExecPath|endswith: '/gunicorn'
   selection_staging_image:
     Image|startswith:
       - '/tmp/'

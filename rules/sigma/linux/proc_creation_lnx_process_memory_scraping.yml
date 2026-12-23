@@ -11,6 +11,7 @@ references:
   - https://attack.mitre.org/techniques/T1552/001/
 author: rustinel-rules
 date: 2026-12-22
+modified: 2026-12-23
 tags:
   - attack.credential-access
   - attack.t1003.007
@@ -34,10 +35,11 @@ detection:
       - '/tr'
       - '/head'
       - '/tail'
-      - '/python'
-      - '/python3'
       - '/sh'
       - '/bash'
+  selection_proc_mem_python:
+    CommandLine|re: '/proc/(?:[0-9]+|\*)/(?:mem|environ)\b'
+    Image|re: '/python[0-9.]*$'
   condition: 1 of selection_*
 falsepositives:
   - Developers attaching gdb to debug local applications or crash-analysis tools.

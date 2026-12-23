@@ -13,6 +13,7 @@ references:
   - https://attack.mitre.org/techniques/T1021/
 author: rustinel-rules
 date: 2026-12-22
+modified: 2026-12-23
 tags:
   - attack.discovery
   - attack.lateral-movement
@@ -39,11 +40,9 @@ detection:
       - '/bash'
       - '/dash'
       - '/zsh'
-      - '/python'
-      - '/python3'
-      - '/perl'
-      - '/ruby'
       - '/nc'
+      - '/nc.openbsd'
+      - '/nc.traditional'
       - '/ncat'
       - '/socat'
       - '/curl'
@@ -57,7 +56,20 @@ detection:
       - 5432
       - 6379
       - 6443
-  condition: selection_rfc1918 and (selection_staging or selection_lolbin_lateral)
+  selection_interpreter_lateral:
+    # Versioned ELF names under v1.13.0 (python3.12, perl5.38, ruby3.2).
+    Image|re: '/(?:python|perl|ruby)[0-9.]*$'
+    DestinationPort:
+      - 22
+      - 445
+      - 3389
+      - 5985
+      - 5986
+      - 3306
+      - 5432
+      - 6379
+      - 6443
+  condition: selection_rfc1918 and (selection_staging or selection_lolbin_lateral or selection_interpreter_lateral)
 falsepositives:
   - Internal monitoring scripts, Ansible control nodes, and database health checks.
 level: informational
