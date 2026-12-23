@@ -13,6 +13,7 @@ references:
   - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
 author: rustinel-rules
 date: 2026-12-22
+modified: 2026-12-23
 tags:
   - attack.credential-access
   - attack.t1552.005
@@ -34,6 +35,7 @@ detection:
       - '/ksh'
       - '/curl'
       - '/wget'
+      - '/wget2'
       - '/nc'
       - '/nc.openbsd'
       - '/nc.traditional'

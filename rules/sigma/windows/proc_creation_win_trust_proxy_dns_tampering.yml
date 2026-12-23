@@ -1,0 +1,61 @@
+title: Windows Root Certificate Store, Proxy, or DNS Settings Tampered via CLI
+id: d314d552-7f0f-4236-bd0e-32dd2ed81ad7
+status: experimental
+description: >
+  Detects command-line installation of a root/trusted-publisher certificate via
+  certutil -addstore, WinHTTP proxy reconfiguration via netsh, or DNS resolver
+  reconfiguration via netsh or Set-DnsClientServerAddress. Used to establish
+  adversary-in-the-middle interception, rogue trust anchors, or traffic
+  redirection.
+references:
+  - https://attack.mitre.org/techniques/T1553/004/
+  - https://attack.mitre.org/techniques/T1557/
+  - https://attack.mitre.org/techniques/T1565/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.credential-access
+  - attack.t1553.004
+  - attack.t1557
+  - attack.t1565
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_certutil:
+    Image|endswith: '\certutil.exe'
+    CommandLine|re: '(?i)-addstore\s+(?:-f\s+)?(?:-user\s+)?(?:root|trustedpublisher|authroot)\b'
+  selection_netsh_dns_proxy:
+    Image|endswith: '\netsh.exe'
+    CommandLine|re: '(?i)(?:interface\s+(?:ip|ipv4|ipv6)\s+(?:set|add)\s+dns(?:servers?)?\b|winhttp\s+set\s+proxy\b)'
+  selection_ps_dns:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains: 'Set-DnsClientServerAddress'
+  condition: 1 of selection_*
+falsepositives:
+  - VPN clients, corporate SSL-inspection onboarding scripts, and IT network
+    provisioning.
+level: medium
+rustinel:
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without altering trust
+    stores or DNS resolvers on hosted CI runners.
+  tuning:
+    - surface: ParentImage
+      guidance: Exclude corporate VPN clients and onboarding agents by full ParentImage path.
+  negatives:
+    - reason: listing installed root certificates with certutil
+      fields:
+        Image: 'C:\Windows\System32\certutil.exe'
+        CommandLine: 'certutil.exe -store Root'
+    - reason: displaying current WinHTTP proxy configuration
+      fields:
+        Image: 'C:\Windows\System32\netsh.exe'
+        CommandLine: 'netsh.exe winhttp show proxy'

@@ -1,0 +1,53 @@
+title: Burst of Distinct Descendant Commands Below a Web Server (Linux Hunting)
+id: b9bf5ea9-9b1b-4714-a29d-fa84a283da2f
+status: experimental
+description: >
+  Detects at least fifteen distinct descendant command lines executed under a web
+  server ancestor by the same user within two minutes. Catches machine-speed
+  post-exploitation loops even after an agent upgrades from a stateless webshell
+  into a persistent reverse shell or helper script where direct ParentImage rules
+  no longer match.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.003
+  - attack.t1059
+correlation:
+  type: value_count
+  rules:
+    - f7eb89c2-a673-4781-afb1-b99ac8625057
+  group-by:
+    - User
+  timespan: 2m
+  condition:
+    field: CommandLine
+    gte: 15
+falsepositives:
+  - CI web hooks, build web applications, or document-conversion pipelines that
+    spawn many distinct subprocesses per minute.
+level: high
+rustinel:
+  min_engine: '1.12.0'
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Value-count threshold, user grouping, and window expiry verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above the normal two-minute distinct command count for build or webhook servers.
+  negatives:
+    - reason: a repeated health-check helper invoked twenty times
+      fields:
+        Image: /usr/bin/curl
+        CommandLine: curl -fsS http://127.0.0.1:8080/health
+        AncestorImages: [/usr/bin/sh, /usr/sbin/php-fpm8.2]
+        User: www-data
+        count: 20

@@ -1,0 +1,58 @@
+title: Destructive Disk Wiping or Secure-Delete Utility Execution (Windows)
+id: ef1b3113-98d1-4fcb-849d-fe6ff6a02b17
+status: experimental
+description: >
+  Detects execution of Windows disk-wiping or secure-deletion commands: cipher
+  /w: free-space overwrite, Sysinternals sdelete with overwrite/recurse flags,
+  diskpart clean, or non-interactive volume formatting via format.exe /y or /q.
+references:
+  - https://attack.mitre.org/techniques/T1485/
+  - https://attack.mitre.org/techniques/T1561/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1485
+  - attack.t1561
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_cipher:
+    Image|endswith: '\cipher.exe'
+    CommandLine|re: '(?i)(?:\s|^)/w:'
+  selection_sdelete:
+    Image|endswith:
+      - '\sdelete.exe'
+      - '\sdelete64.exe'
+    CommandLine|re: '(?i)(?:\s|^)[-/](?:p|z|s|q|r)\b'
+  selection_diskpart:
+    Image|endswith: '\diskpart.exe'
+    CommandLine|contains: 'clean'
+  selection_format:
+    Image|endswith: '\format.exe'
+    CommandLine|re: '(?i)(?:\s|^)/(?:y|q)(?:\s|$)'
+  condition: 1 of selection_*
+falsepositives:
+  - IT decommissioning workflows wiping decommissioned endpoints or removable drives.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Destructive disk commands cannot be executed safely on hosted CI runners;
+    verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: ParentImage
+      guidance: Exclude dedicated hardware-decommissioning automation only on imaging hosts.
+  negatives:
+    - reason: "checking EFS status with cipher without /w"
+      fields:
+        Image: 'C:\Windows\System32\cipher.exe'
+        CommandLine: 'cipher.exe /c C:\Users\alice\Documents'
+    - reason: launching interactive diskpart with no clean argument
+      fields:
+        Image: 'C:\Windows\System32\diskpart.exe'
+        CommandLine: 'diskpart.exe /s listvols.txt'

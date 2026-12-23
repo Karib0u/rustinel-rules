@@ -1,0 +1,54 @@
+title: Account Renamed to or From Machine-Account Trailing Dollar Sign (4781)
+id: d76890f3-9f27-4338-b7f2-7ba88a9bd8cf
+status: experimental
+description: >
+  Detects Security event 4781 renaming an account across the machine-account
+  trailing-dollar boundary (removing or adding a trailing $ on sAMAccountName).
+  This is the signature step of CVE-2021-42278 / sAMAccountName spoofing
+  (noPac) to impersonate a domain controller.
+references:
+  - https://attack.mitre.org/techniques/T1078/002/
+  - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2021-42278
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.privilege-escalation
+  - attack.defense-evasion
+  - attack.t1078.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_eid:
+    EventID: 4781
+  selection_old_dollar:
+    OldTargetUserName|endswith: '$'
+  selection_new_dollar:
+    NewTargetUserName|endswith: '$'
+  condition: selection_eid and ((selection_old_dollar and not selection_new_dollar) or (selection_new_dollar and not selection_old_dollar))
+falsepositives:
+  - None expected in normal Active Directory operations; computer accounts always
+    retain a trailing $.
+level: high
+rustinel:
+  roles: [domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 for trailing-dollar
+    renames vs. normal user and computer renames.
+  tuning:
+    - surface: SubjectUserName
+      guidance: Investigate any occurrence; no routine account rename crosses the trailing-$ boundary.
+  negatives:
+    - reason: standard user account rename
+      fields:
+        EventID: '4781'
+        OldTargetUserName: 'jdoe'
+        NewTargetUserName: 'jsmith'
+    - reason: standard computer account rename preserving trailing dollar
+      fields:
+        EventID: '4781'
+        OldTargetUserName: 'WKSTN01$'
+        NewTargetUserName: 'WKSTN02$'

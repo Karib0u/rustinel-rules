@@ -20,16 +20,22 @@ attack_coverage:
   - T1003.003
   - T1003.006
   - T1014
+  - T1021
+  - T1021.001
   - T1021.002
   - T1021.006
   - T1027
   - T1036.003
   - T1036.005
+  - T1037.001
   - T1047
+  - T1048
   - T1048.003
+  - T1053.002
   - T1053.005
   - T1055
   - T1055.002
+  - T1055.012
   - T1059
   - T1059.001
   - T1059.005
@@ -40,6 +46,7 @@ attack_coverage:
   - T1070.001
   - T1070.004
   - T1071.004
+  - T1078.002
   - T1090
   - T1090.001
   - T1098
@@ -55,9 +62,11 @@ attack_coverage:
   - T1137.001
   - T1137.006
   - T1140
+  - T1176
   - T1189
   - T1190
   - T1197
+  - T1204
   - T1204.002
   - T1204.004
   - T1218
@@ -67,11 +76,15 @@ attack_coverage:
   - T1218.010
   - T1218.011
   - T1484
+  - T1484.001
+  - T1485
   - T1486
   - T1490
   - T1496
   - T1496.001
+  - T1505.001
   - T1505.003
+  - T1539
   - T1543.003
   - T1546.003
   - T1546.007
@@ -90,21 +103,31 @@ attack_coverage:
   - T1552.002
   - T1552.004
   - T1552.005
+  - T1553.004
+  - T1553.005
+  - T1555.003
   - T1555.004
   - T1556
   - T1556.002
+  - T1557
   - T1558.003
   - T1558.004
+  - T1560.001
+  - T1561
   - T1562.001
   - T1562.002
   - T1562.004
   - T1562.006
   - T1562.009
+  - T1563.002
+  - T1565
+  - T1565.001
   - T1566.001
   - T1567
   - T1567.002
   - T1568
   - T1569.002
+  - T1570
   - T1572
   - T1574.001
 telemetry_requirements:
@@ -234,6 +257,43 @@ rules:
           - a9d22eed-58f7-4258-bef6-7b7623df07db   # Cloud Instance Metadata Credential Request from the Command Line (Windows)
           - 05a76698-9110-4743-97f5-e52821d630bd   # Secret File Named on a Command Line Below a Web Server (Windows)
           - a340ca88-2d29-4abf-9006-cbcd4bc2af49   # Web Server Account Progressing Through an Intrusion (Windows)
+          - 95fdb2af-dab6-4346-98e0-c25c1f27f40e   # Windows Command-Line Lateral Movement via Remote Service, Task, SMB, Registry, or WinRM
+          - ab641df7-4221-4921-a5ea-beb3f757afb5   # Kernel Driver Service Installed From User-Writable Path (BYOVD)
+          - 62b10a4d-8b7c-4f0c-b6e6-43b16ae0dd8e   # Kernel Driver Service Created From User-Writable Path via sc.exe (BYOVD)
+          - 6415189b-a2ba-49ff-a882-5a8952818191   # Core Windows System Process Started by Unexpected Parent
+          - 7eedb8bb-c64e-416f-b142-5ed8b5d4c0c9   # Remote Desktop Protocol Enabled via Registry
+          - 9ca550bc-4002-4ee6-b169-88079b7d0080   # RDP Firewall Port Opened or RDP Session Hijacked via tscon
+          - b9d7808a-8306-4e62-9fc9-faffb2e195ad   # UserInitMprLogonScript Registry Logon Script Persistence
+          - 24d256aa-1aa6-46e5-8b11-bd059f9b98ac   # Legacy at.exe Scheduled Job Creation
+          - dbac29f5-5c4e-4a5d-9cad-4a53aa48461a   # Windows Hosts File Modified by Unexpected Process
+          - 74180d9b-3ebd-4a01-b8b5-fdc96f3a3b64   # Microsoft Office Macro or Protected View Security Lowered via Registry
+          - d314d552-7f0f-4236-bd0e-32dd2ed81ad7   # Windows Root Certificate Store, Proxy, or DNS Settings Tampered via CLI
+          - bd8d195d-6d7e-44db-a4d2-a77afdaabd17   # Remote MSI Package, CHM Payload, or Outlook Attachment Executed
+          - fc6f3f22-f0b9-4a4d-a80c-e085e50c679d   # Windows Audit Policy Changed by Non-SYSTEM Account (4719)
+          - 6192693a-5bad-47ab-91e6-7cc1661c6566   # Active Directory GPO or AdminSDHolder Attribute Modified (5136)
+          - c0420210-3818-47e3-bc64-c12e26ca6ceb   # User Account Control Weakened for AS-REP Roasting or Password Not Required (4738)
+          - d76890f3-9f27-4338-b7f2-7ba88a9bd8cf   # Account Renamed to or From Machine-Account Trailing Dollar Sign (4781)
+          - b20578ec-0e8a-47b3-8507-7ff4236c448d   # SMB Administrative Share Executable Write or Remote Service Control Pipe Access (5145)
+          - 311725c4-0d6f-4fd3-ac49-ce9b077e2252   # Windows Filtering Platform Filter Added to Block Security Telemetry (5447)
+          - 0db324ef-edc8-445e-b03c-7695ce23c807   # Microsoft Defender Malware Detection or Remediation (1116/1117)
+          - ed344b5e-43dd-4763-bca9-e517dd8ad718   # Microsoft Defender Behavior Monitoring Detection or Real-Time Protection Failure (1015/3002)
+          - 4a848740-a97c-4521-9f34-4452f534cb8c   # Microsoft Defender Security Protection Setting Weakened (5007)
+          - fca305ad-40da-485d-9b85-126b5bb960ef   # Active Directory NTDS Database Opened Outside NTDS Folder (ESENT IFM Copy)
+          - 58d25536-fe5e-4074-984d-f5b36e01b375   # Microsoft SQL Server xp_cmdshell Enabled or Executed
+          - bf7d0794-498d-4d55-8e0c-9cdd1abdf33e   # Microsoft Exchange Control Panel Exploitation Activity (ProxyShell / ECP Event 4)
+          - a968992b-66da-492b-ad77-147a094226ef   # Security or EDR Product Uninstalled via MsiInstaller (1034/11724)
+          - 62855761-2c8e-42de-b986-00e5e5a4c8d0   # Windows Backup Catalog Deleted (Application Event 524)
+          - df5c3692-184b-4942-9a96-6ebab2d5af9c   # WMI Provider Loaded From User-Writable Path (5857)
+          - 5f273038-b261-474c-ad9a-3c9343d669a2   # DNS-over-HTTPS Resolver Query From Non-Browser Process (Windows)
+          - 777d5f0a-3fe9-4181-a2da-11672948e447   # User or Share Data File Renamed (Windows Ransomware Base)
+          - 49bf2550-6dca-4b27-88f2-42ee725e4849   # Extension-Independent Mass File Rename Burst in User Data (Windows)
+          - ef1b3113-98d1-4fcb-849d-fe6ff6a02b17   # Destructive Disk Wiping or Secure-Delete Utility Execution (Windows)
+          - f60f12dc-45a2-49ec-aa43-61ecb0ac5305   # Archive Staging or Command-Line Data Upload Exfiltration (Windows)
+          - b169ff56-887c-462a-9e9e-437e0dfbd5f8   # Multi-Tactic Host Intrusion Kill Chain by One Account (Windows)
+          - 21ed02a9-0ff2-450a-8de0-9deeaa4bd680   # PowerShell Script Block Credential, Browser, DPAPI, or SSH Harvest With Exfiltration
+          - 51193d22-2b4e-4b2d-b99a-6a39ee9e5538   # Browser Remote Debugging Enabled or Browser Credential Database Targeted via CLI
+          - 746fbfc2-bc44-4d7e-ad16-417210fa9e10   # Browser Extension Force-Install Policy Modified Outside Group Policy
+          - 9f816161-27c5-4c08-af9d-6cb9766b3d42   # Browser Extension File Written by Non-Browser Process (Windows)
         yara:
           - yara-win-sliver-implant   # Sliver C2 implant artifacts in Windows PE (yara)
           - yara-win-cobaltstrike-beacon   # Cobalt Strike beacon artifacts in Windows PE (yara)

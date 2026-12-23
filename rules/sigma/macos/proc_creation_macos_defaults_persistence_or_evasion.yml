@@ -1,0 +1,54 @@
+title: macOS defaults write Persistence or UI Evasion (LoginWindow / LSUIElement / Hidden Files)
+id: 014d067d-cd70-4320-8d96-c32ec2801b81
+status: experimental
+description: >
+  Detects defaults write commands configuring LoginHook/LogoutHook persistence
+  in com.apple.loginwindow, hiding an application from the Dock/Force Quit via
+  LSUIElement, or toggling Finder AppleShowAllFiles visibility.
+references:
+  - https://attack.mitre.org/techniques/T1647/
+  - https://attack.mitre.org/techniques/T1564/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.defense-evasion
+  - attack.persistence
+  - attack.t1647
+  - attack.t1564
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_img:
+    Image|endswith: '/defaults'
+  selection_write:
+    CommandLine|contains: 'write'
+  selection_keys:
+    CommandLine|contains:
+      - 'com.apple.loginwindow'
+      - 'LSUIElement'
+      - 'AppleShowAllFiles'
+  condition: selection_img and selection_write and selection_keys
+falsepositives:
+  - Power users toggling Finder hidden-file display with AppleShowAllFiles.
+level: medium
+rustinel:
+  roles: [workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 for defaults write
+    loginwindow/LSUIElement/AppleShowAllFiles vs. benign defaults read calls.
+  tuning:
+    - surface: selection_keys
+      guidance: Remove AppleShowAllFiles on developer fleets if users frequently toggle hidden files in Finder.
+  negatives:
+    - reason: reading loginwindow settings with defaults read
+      fields:
+        Image: /usr/bin/defaults
+        CommandLine: defaults read com.apple.loginwindow
+    - reason: changing an unrelated Dock autohide preference
+      fields:
+        Image: /usr/bin/defaults
+        CommandLine: defaults write com.apple.dock autohide -bool true

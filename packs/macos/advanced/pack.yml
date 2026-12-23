@@ -19,6 +19,7 @@ extends:
 attack_coverage:
   - T1005
   - T1037.002
+  - T1041
   - T1048.003
   - T1053.002
   - T1053.003
@@ -43,23 +44,33 @@ attack_coverage:
   - T1486
   - T1496
   - T1496.001
+  - T1539
   - T1543.001
   - T1543.004
   - T1546.004
+  - T1547.006
   - T1547.015
   - T1548.006
+  - T1552.001
+  - T1552.007
   - T1553.001
   - T1553.004
+  - T1553.005
   - T1555
   - T1555.001
   - T1555.003
   - T1556
+  - T1560.001
   - T1562.001
+  - T1564
   - T1564.002
+  - T1565.001
   - T1567
   - T1568
   - T1572
   - T1574.006
+  - T1580
+  - T1647
 telemetry_requirements:
   - process_creation
   - dns_query
@@ -110,6 +121,20 @@ rules:
           - 3a48105d-a235-496a-b094-f413c1552115   # Scripted Clipboard Read via pbpaste or osascript (macOS) (sigma)
           - 93fb9e4a-2e3d-45a9-9019-348fe55454a3   # Request-Capture or OAST Service DNS Query From Unexpected Process (macOS)
           - 5ac7afab-1b06-46a7-ac38-d5505f4ceb72   # Burst of Distinct OAST or Request-Capture Subdomains (macOS)
+          - 3202c149-f5e2-41f8-8ea8-245ba3bf72f1   # Cloud or Kubernetes CLI Permission or Secret Query (macOS Base)
+          - 60572958-39dd-4581-811d-dfffebcd4a7f   # Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (macOS)
+          - 34a614d2-4846-44fa-b7dc-dc9503af1490   # Command-Line Access to AI or Developer Credential Stores (macOS)
+          - f5b4d2dc-71a5-4762-a3e5-a5a7d0be178c   # Disk Image Mounted Silently From Staging or Downloads Path (macOS)
+          - 9fdb9baa-2239-40e0-93c9-cf4c50039330   # Stealer Archive Staging or Exfiltration Upload From Temp Path (macOS)
+          - 229104b2-0af7-4f78-a307-d15f7249683a   # Direct SQLite or Python Query Against macOS Browser or TCC Databases
+          - b8329f4f-1d53-4fef-8041-4ce7d1e32a8b   # macOS System Integrity Protection, Boot Arguments, or Kernel Extension Load Attempt
+          - 014d067d-cd70-4320-8d96-c32ec2801b81   # macOS defaults write Persistence or UI Evasion (LoginWindow / LSUIElement / Hidden Files)
+          - ced30d90-4926-4742-9e80-fddeafe51761   # macOS DNS Resolver, Proxy, or Hosts File Tampering via CLI
+          - 911eab45-edf4-47b8-b4b5-39f073d3b8bb   # DNS TXT Record Query (macOS Base)
+          - 1f6e7f03-00a2-4b98-a87b-3d5dfd4a62a8   # High-Volume DNS TXT Query Burst to One Registered Domain (macOS)
+          - d62dee76-e1b8-46cf-b252-1e088d059189   # DNS-over-HTTPS Resolver Query From Non-Browser Process (macOS)
+          - 418e63e3-c112-4ca4-84a1-d0201ccf5945   # User Data File Renamed (macOS Ransomware Base)
+          - 47d474fa-a7cb-4a7f-aea0-0aff5021672a   # Extension-Independent Mass File Rename Burst in User Data (macOS)
         yara:
           - yara-macos-coinminer-strings   # XMRig miner presence in Mach-O binaries (yara)
         ioc:

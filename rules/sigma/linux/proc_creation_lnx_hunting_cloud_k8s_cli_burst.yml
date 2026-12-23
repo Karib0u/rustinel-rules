@@ -1,0 +1,51 @@
+title: Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (Linux Hunting)
+id: 83740bd2-29da-4242-aa04-61dae8dd00b4
+status: experimental
+description: >
+  Detects at least five distinct cloud or Kubernetes CLI permission/secret queries
+  executed by the same user within two minutes on Linux. Autonomous post-compromise
+  agents systematically sweep IAM roles, secret stores, S3 buckets, and cluster
+  RBAC permissions in rapid bursts.
+references:
+  - https://attack.mitre.org/techniques/T1580/
+  - https://attack.mitre.org/techniques/T1552/007/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.credential-access
+  - attack.t1580
+  - attack.t1552.007
+correlation:
+  type: value_count
+  rules:
+    - 00a148d7-c71f-4e8b-9c4c-9a9c8e34cbe8
+  group-by:
+    - User
+  timespan: 2m
+  condition:
+    field: CommandLine
+    gte: 5
+falsepositives:
+  - Automated infrastructure deployment scripts, security posture scanners, and
+    CI/CD jobs.
+level: medium
+rustinel:
+  min_engine: '1.13.0'
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Value-count threshold, user grouping, and window expiry verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above normal deployment bursts or exclude CI service accounts.
+  negatives:
+    - reason: a single AWS STS check repeated ten times
+      fields:
+        Image: /usr/local/bin/aws
+        CommandLine: aws sts get-caller-identity
+        User: deploy
+        count: 10

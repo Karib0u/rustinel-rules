@@ -1,0 +1,54 @@
+title: User Data File Renamed (macOS Ransomware Base)
+id: 418e63e3-c112-4ca4-84a1-d0201ccf5945
+status: experimental
+description: >
+  Correlation feeder for extension-independent ransomware mass-rename detection
+  on macOS. Matches file renames under /Users/ while excluding Library caches,
+  git metadata, and node_modules. Standalone alerting is suppressed by
+  informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1486
+logsource:
+  category: file_rename
+  product: macos
+detection:
+  selection_dir:
+    TargetFilename|startswith: '/Users/'
+  filter_cache:
+    TargetFilename|contains:
+      - '/Library/'
+      - '/.git/'
+      - '/node_modules/'
+      - '/.cache/'
+      - '/.cargo/'
+  filter_trusted:
+    Image:
+      - '/usr/bin/git'
+      - '/usr/bin/rsync'
+      - '/usr/bin/tar'
+  condition: selection_dir and not 1 of filter_*
+falsepositives:
+  - Bulk build tools or cloud-drive sync clients renaming many user files.
+level: informational
+rustinel:
+  roles: [workstation]
+  telemetry: [file_rename]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the macOS extension-independent
+    mass-rename replay suite.
+  tuning:
+    - surface: filter_trusted
+      guidance: Exclude approved sync or build tools by full anchored Image path.
+  negatives:
+    - reason: rename inside Library caches
+      fields:
+        Image: /Applications/Safari.app/Contents/MacOS/Safari
+        TargetFilename: /Users/alice/Library/Caches/com.apple.Safari/Cache.db
+        ProcessId: '6100'

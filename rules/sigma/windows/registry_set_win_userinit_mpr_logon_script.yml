@@ -1,0 +1,42 @@
+title: UserInitMprLogonScript Registry Logon Script Persistence
+id: b9d7808a-8306-4e62-9fc9-faffb2e195ad
+status: experimental
+description: >
+  Detects setting the HKCU\Environment\UserInitMprLogonScript registry value,
+  which Windows executes at user logon without requiring administrative
+  privileges. Commonly abused for stealthy per-user persistence.
+references:
+  - https://attack.mitre.org/techniques/T1037/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.t1037.001
+logsource:
+  category: registry_set
+  product: windows
+detection:
+  selection:
+    TargetObject|endswith: '\Environment\UserInitMprLogonScript'
+  condition: selection
+falsepositives:
+  - Legacy enterprise logon-script environments configuring per-user scripts via
+    GPO or roaming profiles.
+level: high
+rustinel:
+  roles: [workstation, server]
+  telemetry: [registry_set]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 without modifying
+    HKCU\Environment logon keys on hosted runners.
+  tuning:
+    - surface: Details
+      guidance: Exclude signed enterprise logon script paths if your domain uses UserInitMprLogonScript.
+  negatives:
+    - reason: modifying the user PATH environment variable
+      fields:
+        Image: 'C:\Windows\System32\reg.exe'
+        TargetObject: 'HKCU\Environment\Path'
+        Details: 'C:\Tools'

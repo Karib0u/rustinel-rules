@@ -1,0 +1,47 @@
+title: Microsoft SQL Server xp_cmdshell Enabled or Executed
+id: 58d25536-fe5e-4074-984d-f5b36e01b375
+status: experimental
+description: >
+  Detects Windows Application log events from MSSQL providers (15457
+  configuration change or 33205 audit event) referencing xp_cmdshell. Enabling
+  xp_cmdshell is a primary post-exploitation and SQL-injection escalation step
+  for OS command execution on SQL servers.
+references:
+  - https://attack.mitre.org/techniques/T1505/001/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.001
+logsource:
+  product: windows
+  service: application
+detection:
+  selection:
+    Provider_Name|startswith: 'MSSQL'
+    EventID:
+      - 15457
+      - 33205
+    Data|contains: 'xp_cmdshell'
+  condition: selection
+falsepositives:
+  - Legacy SQL Server Agent jobs that intentionally enable xp_cmdshell.
+level: high
+rustinel:
+  roles: [server]
+  telemetry: [application]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Requires a live Microsoft SQL Server instance; verified via offline replay
+    against Rustinel v1.13.0.
+  tuning:
+    - surface: Data
+      guidance: Restrict to production SQL servers where xp_cmdshell is disabled by policy.
+  negatives:
+    - reason: unrelated SQL Server configuration change (max server memory)
+      fields:
+        Provider_Name: 'MSSQLSERVER'
+        EventID: '15457'
+        Data: "Configuration option 'max server memory (MB)' changed from 4096 to 8192."

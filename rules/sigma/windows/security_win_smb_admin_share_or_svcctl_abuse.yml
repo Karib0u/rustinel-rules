@@ -1,0 +1,77 @@
+title: SMB Administrative Share Executable Write or Remote Service Control Pipe Access (5145)
+id: b20578ec-0e8a-47b3-8507-7ff4236c448d
+status: experimental
+description: >
+  Detects Security event 5145 showing either remote access to the Service
+  Control Manager named pipe (IPC$\svcctl) or an executable/script written over
+  SMB to ADMIN$ or C$ (AccessList %%4417 / WriteData). Covers PsExec,
+  Impacket smbexec/psexec, and agentic SMB lateral movement. Requires Detailed
+  File Share auditing.
+references:
+  - https://attack.mitre.org/techniques/T1021/002/
+  - https://attack.mitre.org/techniques/T1569/002/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.lateral-movement
+  - attack.execution
+  - attack.t1021.002
+  - attack.t1569.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_eid:
+    EventID: 5145
+  selection_svcctl:
+    ShareName|endswith: '\IPC$'
+    RelativeTargetName: 'svcctl'
+  selection_admin_share_drop:
+    ShareName|endswith:
+      - '\ADMIN$'
+      - '\C$'
+    RelativeTargetName|endswith:
+      - '.exe'
+      - '.dll'
+      - '.sys'
+      - '.ps1'
+      - '.bat'
+      - '.vbs'
+    AccessList|contains:
+      - '%%4417'
+      - 'WriteData'
+  filter_loopback:
+    IpAddress:
+      - '127.0.0.1'
+      - '::1'
+  condition: selection_eid and (selection_svcctl or selection_admin_share_drop) and not filter_loopback
+falsepositives:
+  - Vulnerability scanners, SCCM/MECM, and IT remote-administration tooling
+    connecting to ADMIN$ or svcctl.
+level: high
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Requires Detailed File Share auditing and remote SMB traffic; verified via
+    offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: filter_loopback
+      guidance: Exclude approved endpoint-management and scanner server IPs by IpAddress.
+  negatives:
+    - reason: read-only access to a non-admin file share
+      fields:
+        EventID: '5145'
+        ShareName: '\\*\Shared'
+        RelativeTargetName: 'docs\report.docx'
+        AccessList: '%%4416'
+        IpAddress: '10.0.0.50'
+    - reason: read-only check on ADMIN$ without write access
+      fields:
+        EventID: '5145'
+        ShareName: '\\*\ADMIN$'
+        RelativeTargetName: 'System32\cmd.exe'
+        AccessList: '%%4416'
+        IpAddress: '10.0.0.50'

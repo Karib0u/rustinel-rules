@@ -11,6 +11,7 @@ references:
   - https://www.freedesktop.org/software/systemd/man/latest/systemctl.html
 author: rustinel-rules
 date: 2026-11-27
+modified: 2026-12-23
 tags:
   - attack.defense-evasion
   - attack.t1562.004
@@ -24,9 +25,14 @@ detection:
   selection_nft:
     Image|endswith: '/nft'
     CommandLine|re: '\sflush\s+ruleset(?:\s|;|$)'
-  selection_ufw:
+  selection_ufw_image:
     Image|endswith: '/ufw'
-    CommandLine|re: '^\S+\s+(?:--force\s+)?disable(?:\s|$)'
+    CommandLine|re: '^(?:\S*/)?(?:python[0-9.]*\s+(?:-\S+\s+)*)?(?:\S*/)?ufw\s+(?:--force\s+)?disable(?:\s|$)'
+  selection_ufw_execpath:
+    # ufw is a Python script, so v1.13.0 resolves Image to python3.x while
+    # ExecPath preserves /usr/sbin/ufw and CommandLine may lead with python3.
+    ExecPath|endswith: '/ufw'
+    CommandLine|re: '^(?:\S*/)?(?:python[0-9.]*\s+(?:-\S+\s+)*)?(?:\S*/)?ufw\s+(?:--force\s+)?disable(?:\s|$)'
   selection_firewalld:
     Image|endswith: '/systemctl'
     CommandLine|re: '^\S+\s+(?:-\S+\s+)*(?:stop|disable)\s+(?:\S+\s+)*firewalld(?:\.service)?(?:\s|$)'

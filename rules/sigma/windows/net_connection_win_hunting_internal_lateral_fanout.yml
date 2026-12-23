@@ -1,0 +1,53 @@
+title: Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Windows Hunting)
+id: b4fe7895-6540-4bd2-9381-a6606e4c8fe1
+status: experimental
+description: >
+  Detects a single Windows process initiating connections to at least five
+  distinct RFC1918 hosts within two minutes from a staging path or from a
+  shell/scripting runtime targeting SSH, SMB, RDP, WinRM, database, Redis, or
+  Kubernetes API ports.
+references:
+  - https://attack.mitre.org/techniques/T1046/
+  - https://attack.mitre.org/techniques/T1021/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.lateral-movement
+  - attack.t1046
+  - attack.t1021
+correlation:
+  type: value_count
+  rules:
+    - e5dcbdba-4c9a-4dd9-9ca4-5a3dd1332bb6
+  group-by:
+    - ProcessId
+    - Image
+  timespan: 2m
+  condition:
+    field: DestinationIp
+    gte: 5
+falsepositives:
+  - Administrative fleet-management PowerShell scripts fanning out over WinRM/SMB.
+level: medium
+rustinel:
+  min_engine: '1.10.0'
+  roles: [workstation, server]
+  telemetry: [network_connection]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Value-count threshold, process grouping, and window expiry verified via
+    offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above fleet size on administrative jump boxes.
+  negatives:
+    - reason: repeated WinRM calls to a single internal server
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        DestinationIp: '10.0.1.20'
+        DestinationPort: '5985'
+        Initiated: true
+        ProcessId: '5200'
+        count: 15

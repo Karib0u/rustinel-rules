@@ -1,0 +1,49 @@
+title: High-Volume DNS TXT Query Burst to One Registered Domain (Linux)
+id: e0f88201-cf9a-42ed-8e75-fd56ca86b3a0
+status: experimental
+description: >
+  Detects a single process image issuing at least twenty-five DNS TXT queries to
+  the same registered domain within five minutes on Linux. DNS tunneling and
+  staging protocols (dnscat2, iodine, Sliver DNS, custom C2) heavily rely on
+  high-rate TXT records to transfer commands and payloads.
+references:
+  - https://attack.mitre.org/techniques/T1071/004/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.exfiltration
+  - attack.t1071.004
+correlation:
+  type: event_count
+  rules:
+    - 7053469e-5420-4211-bc04-e8ef76553a70
+  group-by:
+    - QueryRegisteredDomain
+    - Image
+  timespan: 5m
+  condition:
+    gte: 25
+falsepositives:
+  - Mail filtering daemons or ACME DNS-01 certificate validation loops.
+level: medium
+rustinel:
+  min_engine: '1.11.0'
+  roles: [server, workstation]
+  telemetry: [dns_query]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Event-count threshold, domain/image grouping, and window expiry verified via
+    offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above normal TXT query bursts or exclude mail/ACME binaries on the base rule.
+  negatives:
+    - reason: 24 TXT queries to one domain, one below threshold
+      fields:
+        Image: /usr/bin/python3
+        QueryName: c1.example.com
+        QueryRegisteredDomain: example.com
+        RecordType: TXT
+        count: 24

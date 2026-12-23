@@ -10,6 +10,7 @@ references:
   - https://attack.mitre.org/techniques/T1098/
 author: rustinel-rules
 date: 2026-06-04
+modified: 2026-12-22
 tags:
   - attack.persistence
   - attack.t1136.001
@@ -34,7 +35,9 @@ detection:
     CommandLine|contains:
       - 'administrators'
       - 'administrateurs'
-  condition: selection_img and (selection_useradd or selection_groupadd)
+  selection_guest_active:
+    CommandLine|re: '(?i)\suser\s+guest\b.*/active:yes(\s|$)'
+  condition: selection_img and (selection_useradd or selection_groupadd or selection_guest_active)
 falsepositives:
   - Legitimate provisioning, onboarding and IT administration scripts.
 level: medium

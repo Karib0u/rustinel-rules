@@ -22,6 +22,7 @@ attack_coverage:
   - T1003.003
   - T1003.006
   - T1014
+  - T1021
   - T1021.001
   - T1021.002
   - T1021.006
@@ -29,11 +30,17 @@ attack_coverage:
   - T1033
   - T1036.003
   - T1036.005
+  - T1037.001
+  - T1046
   - T1047
+  - T1048
   - T1048.003
+  - T1052.001
+  - T1053.002
   - T1053.005
   - T1055
   - T1055.002
+  - T1055.012
   - T1059
   - T1059.001
   - T1059.005
@@ -47,6 +54,7 @@ attack_coverage:
   - T1070.006
   - T1071.004
   - T1078
+  - T1078.002
   - T1090
   - T1090.001
   - T1098
@@ -66,9 +74,12 @@ attack_coverage:
   - T1137.001
   - T1137.006
   - T1140
+  - T1176
   - T1189
   - T1190
   - T1197
+  - T1200
+  - T1204
   - T1204.002
   - T1204.004
   - T1218
@@ -80,11 +91,15 @@ attack_coverage:
   - T1219
   - T1482
   - T1484
+  - T1484.001
+  - T1485
   - T1486
   - T1490
   - T1496
   - T1496.001
+  - T1505.001
   - T1505.003
+  - T1539
   - T1543.003
   - T1546.003
   - T1546.007
@@ -104,23 +119,35 @@ attack_coverage:
   - T1552.002
   - T1552.004
   - T1552.005
+  - T1552.007
+  - T1553.004
+  - T1553.005
+  - T1555.003
   - T1555.004
   - T1556
   - T1556.002
+  - T1557
   - T1558.003
   - T1558.004
+  - T1560.001
+  - T1561
   - T1562.001
   - T1562.002
   - T1562.004
   - T1562.006
   - T1562.009
+  - T1563.002
+  - T1565
+  - T1565.001
   - T1566.001
   - T1567
   - T1567.002
   - T1568
   - T1569.002
+  - T1570
   - T1572
   - T1574.001
+  - T1580
 telemetry_requirements:
   - process_creation
   - image_load
@@ -154,5 +181,19 @@ rules:
           - 2dac89be-96fb-4d9d-8581-ccc4792edc3b   # Windows Logon Brute-Force Burst Against a Single Account
           - 87fc39b5-ff71-4f73-a066-fdf028dd81fb   # Windows Kerberos or NTLM Credential Validation Failure
           - a75a8646-5e33-4d9e-8c8a-d61c63053e41   # Windows Kerberos or NTLM Brute-Force Burst Against an Account
+          - 9c21cfd0-a7d0-473b-a12a-8673bf9604ac   # Script Written to User-Writable Staging Directory (Windows Hunting Base)
+          - b7a6f03c-b574-4f8b-8fa0-281126df6928   # Rapid Iterative Script Staging Burst in Writable Directory (Windows Hunting)
+          - 4f561889-915e-48cf-b850-fa9810d4e4af   # Web Server Ancestor Descendant Process (Windows Hunting Base)
+          - d6069871-eeb1-4c30-a0b9-08911fc3bd95   # Burst of Distinct Descendant Commands Below a Web Server (Windows Hunting)
+          - 6f4acc61-bc9d-472e-9ba1-4041277e84ac   # Cloud or Kubernetes CLI Permission or Secret Query (Windows Hunting Base)
+          - 5d9241ef-50df-4d63-9b02-911ff04bdbb2   # Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (Windows Hunting)
+          - cdc6b081-a88a-429e-99db-825ccb02af94   # Command-Line Access to AI or Developer Credential Stores (Windows Hunting)
+          - e5dcbdba-4c9a-4dd9-9ca4-5a3dd1332bb6   # Outbound RFC1918 Lateral-Port or Staging-Binary Connection (Windows Hunting Base)
+          - b4fe7895-6540-4bd2-9381-a6606e4c8fe1   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Windows Hunting)
+          - 74601a43-1664-43e7-bc82-4bced245fc4d   # External Storage or USB Device Recognized (6416 Hunting)
+          - 6c15430f-cb9a-47fa-916f-67001107c42a   # Successful Remote Windows Logon From Non-Loopback IP (Base)
+          - 30a7e552-099b-4ce4-bf66-08a4c73d69db   # Failed Remote Windows Logon Followed by Successful Remote Logon From Same IP (Hunting)
+          - 10490e4b-c66c-408c-bc82-8f6f6da3295d   # Microsoft Defender Quarantined Item Restored (1009 Hunting)
+          - 624de03e-69f8-4fd9-8946-577541234175   # Temporary WMI Event Consumer Registered (5860 Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

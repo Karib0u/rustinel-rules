@@ -1,0 +1,84 @@
+title: Tunneling or Reverse-Proxy Tool Execution (Linux)
+id: 2cc3bc0b-5243-4575-ac74-ac9e99a369db
+status: experimental
+description: >
+  Detects launches of tunneling clients (chisel, frpc, ngrok), Cloudflare Tunnel
+  client runs (cloudflared tunnel run / --url), socat port/exec forwarding, or
+  SSH remote/dynamic port forwarding (-R / -D) invoked by web or service
+  accounts on Linux. Parity with Windows f6599547.
+references:
+  - https://attack.mitre.org/techniques/T1572/
+  - https://attack.mitre.org/techniques/T1090/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.command-and-control
+  - attack.t1572
+  - attack.t1090
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_tunnel_client:
+    - Image|endswith:
+        - '/chisel'
+        - '/frpc'
+        - '/ngrok'
+    - ExecPath|endswith:
+        - '/chisel'
+        - '/frpc'
+        - '/ngrok'
+  selection_cloudflared:
+    Image|endswith: '/cloudflared'
+    CommandLine|re: '(?i)\btunnel\b[^\r\n]*(?:\brun\b|--url\b)'
+  selection_socat_forward:
+    Image|endswith: '/socat'
+    CommandLine|re: '(?i)(?:TCP-LISTEN:|TCP4-LISTEN:|TCP6-LISTEN:|TCP:|EXEC:|SYSTEM:)'
+    CommandLine|contains:
+      - 'TCP:'
+      - 'TCP4:'
+      - 'TCP6:'
+  selection_ssh_service_forward:
+    Image|endswith: '/ssh'
+    CommandLine|re: '\s-(?:[a-zA-Z]*[RD])\s+'
+    User:
+      - 'www-data'
+      - 'nginx'
+      - 'apache'
+      - 'httpd'
+      - 'tomcat'
+      - 'postgres'
+      - 'mysql'
+      - 'nobody'
+  filter_help_version:
+    CommandLine|re: '(?i)(?:^|\s)(?:--help|--version|-h|-v)(?:\s|$)'
+  condition: 1 of selection_* and not filter_help_version
+falsepositives:
+  - Approved developer tunnels, Cloudflare connector services, or legitimate socat
+    local proxy jobs.
+level: medium
+rustinel:
+  roles: [server, workstation]
+  telemetry: [process_creation]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0 across chisel, frpc,
+    ngrok, cloudflared, socat, and service-account ssh -R/-D invocations.
+  tuning:
+    - surface: Image
+      guidance: Exclude sanctioned cloudflared connector service paths by full anchored path and parent.
+  negatives:
+    - reason: cloudflared listing existing tunnels
+      fields:
+        Image: /usr/local/bin/cloudflared
+        CommandLine: cloudflared tunnel list
+    - reason: interactive admin SSH remote port forward
+      fields:
+        Image: /usr/bin/ssh
+        CommandLine: ssh -R 8080:127.0.0.1:80 jump.corp.local
+        User: alice
+    - reason: frpc version check
+      fields:
+        Image: /usr/local/bin/frpc
+        CommandLine: frpc --version

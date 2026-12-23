@@ -1,0 +1,47 @@
+title: Extension-Independent Mass File Rename Burst in User Data (Windows)
+id: 49bf2550-6dca-4b27-88f2-42ee725e4849
+status: experimental
+description: >
+  Detects a single Windows process renaming at least seventy-five distinct files
+  inside user or share directories within one minute regardless of target
+  extension. Catches ransomware appending randomized or unlisted extensions.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.impact
+  - attack.t1486
+correlation:
+  type: value_count
+  rules:
+    - 777d5f0a-3fe9-4181-a2da-11672948e447
+  group-by:
+    - ProcessId
+    - Image
+  timespan: 1m
+  condition:
+    field: TargetFilename
+    gte: 75
+falsepositives:
+  - Bulk cloud-sync initial indexing or archive extraction into Documents.
+level: high
+rustinel:
+  min_engine: '1.10.0'
+  roles: [workstation, server]
+  telemetry: [file_rename]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Value-count threshold (75 distinct files in 1m), process grouping, and
+    window expiry verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise threshold or exclude verified sync clients on the base rule.
+  negatives:
+    - reason: the same document renamed 100 times
+      fields:
+        Image: 'C:\Users\Public\enc.exe'
+        TargetFilename: 'C:\Users\alice\Documents\budget.xyz'
+        ProcessId: '5100'
+        count: 100

@@ -1,0 +1,51 @@
+title: Sudo Authentication Failed After Incorrect Password Attempts
+id: 7a74f02c-7335-4d54-a50f-5c4a4edfba96
+status: experimental
+description: >
+  Base rule for sudo brute-force-to-success correlation. Matches classic sudo
+  authentication refusal lines reporting incorrect password attempts (EventID 8)
+  in Rustinel's Linux authentication log (v1.12.0). Standalone alerting is
+  suppressed by informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://attack.mitre.org/techniques/T1548/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.privilege-escalation
+  - attack.t1110
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection:
+    EventID: 8
+    Reason|contains: 'incorrect password'
+  condition: selection
+falsepositives:
+  - An administrator mistyping their password three times.
+level: informational
+rustinel:
+  roles: [server, workstation]
+  telemetry: [auth_log]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the sudo failure-then-success replay suite.
+  tuning:
+    - surface: selection
+      guidance: Restrict by SubjectUserName if specific automation accounts are out of scope.
+  negatives:
+    - reason: sudo refusal because the user is not in sudoers
+      fields:
+        EventID: '8'
+        Reason: 'user NOT in sudoers'
+        SubjectUserName: www-data
+    - reason: a successful sudo invocation
+      fields:
+        EventID: '7'
+        Outcome: success
+        SubjectUserName: alice
+        COMMAND: '/usr/bin/id'

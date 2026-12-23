@@ -1,0 +1,60 @@
+title: Successful Remote Windows Logon From Non-Loopback IP (Base)
+id: 6c15430f-cb9a-47fa-916f-67001107c42a
+status: experimental
+description: >
+  Correlation feeder for failed-logon-to-success rules. Matches Security event
+  4624 for network (LogonType 3) or RemoteInteractive (LogonType 10) logons from
+  non-loopback IP addresses. Standalone alerting is suppressed by informational
+  severity.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+  - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.t1078
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType:
+      - 3
+      - 10
+    IpAddress|cidr:
+      - '0.0.0.0/0'
+      - '::/0'
+  filter_loopback:
+    IpAddress|cidr:
+      - '127.0.0.0/8'
+      - '::1/128'
+      - '::ffff:127.0.0.0/104'
+  condition: selection and not filter_loopback
+falsepositives:
+  - Normal remote Windows logons.
+level: informational
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [security]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder exercised through the failed-logon-then-success replay suite.
+  tuning:
+    - surface: filter_loopback
+      guidance: Exclude bastion or NAT gateway IPs if needed.
+  negatives:
+    - reason: interactive local console logon (LogonType 2)
+      fields:
+        EventID: '4624'
+        LogonType: '2'
+        IpAddress: '198.51.100.20'
+        TargetUserName: 'alice'
+    - reason: remote logon from loopback
+      fields:
+        EventID: '4624'
+        LogonType: '3'
+        IpAddress: '127.0.0.1'
+        TargetUserName: 'alice'

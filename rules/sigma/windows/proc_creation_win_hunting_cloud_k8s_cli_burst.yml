@@ -1,0 +1,49 @@
+title: Rapid Cloud or Kubernetes CLI Discovery and Secret Sweep Burst (Windows Hunting)
+id: 5d9241ef-50df-4d63-9b02-911ff04bdbb2
+status: experimental
+description: >
+  Detects at least five distinct cloud or Kubernetes CLI permission/secret queries
+  executed by the same user within two minutes on Windows. Targets automated
+  post-compromise cloud and cluster privilege sweeps.
+references:
+  - https://attack.mitre.org/techniques/T1580/
+  - https://attack.mitre.org/techniques/T1552/007/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.discovery
+  - attack.credential-access
+  - attack.t1580
+  - attack.t1552.007
+correlation:
+  type: value_count
+  rules:
+    - 6f4acc61-bc9d-472e-9ba1-4041277e84ac
+  group-by:
+    - User
+  timespan: 2m
+  condition:
+    field: CommandLine
+    gte: 5
+falsepositives:
+  - DevOps deployment scripts and cloud posture assessment tools.
+level: medium
+rustinel:
+  min_engine: '1.10.0'
+  roles: [workstation, server]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Value-count threshold, user grouping, and window expiry verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise above normal engineering deployment bursts.
+  negatives:
+    - reason: a single AWS STS check repeated ten times
+      fields:
+        Image: 'C:\Program Files\Amazon\AWSCLIV2\aws.exe'
+        CommandLine: 'aws.exe sts get-caller-identity'
+        User: 'CORP\alice'
+        count: 10

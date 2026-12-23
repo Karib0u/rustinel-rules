@@ -1,0 +1,55 @@
+title: Active Directory NTDS Database Opened Outside NTDS Folder (ESENT IFM Copy)
+id: fca305ad-40da-485d-9b85-126b5bb960ef
+status: experimental
+description: >
+  Detects Windows Application log ESENT events (216, 325, 326, 327) referencing
+  ntds.dit outside the canonical \Windows\NTDS\ directory. Indicates ntdsutil
+  Install From Media (IFM) or offline credential dumping of the Active Directory
+  database.
+references:
+  - https://attack.mitre.org/techniques/T1003/003/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.credential-access
+  - attack.t1003.003
+logsource:
+  product: windows
+  service: application
+detection:
+  selection:
+    Provider_Name: 'ESENT'
+    EventID:
+      - 216
+      - 325
+      - 326
+      - 327
+    Data|contains: 'ntds.dit'
+  filter_normal_ntds:
+    Data|contains: '\Windows\NTDS\ntds.dit'
+  condition: selection and not filter_normal_ntds
+falsepositives:
+  - Legitimate domain controller IFM media creation by Domain Admins.
+level: high
+rustinel:
+  roles: [domain_controller, server]
+  telemetry: [application]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Requires Active Directory ESENT database operations; verified via offline
+    replay against Rustinel v1.13.0.
+  tuning:
+    - surface: filter_normal_ntds
+      guidance: Add your custom NTDS database directory if relocated away from C:\Windows\NTDS\.
+  negatives:
+    - reason: normal ESENT activity on the live NTDS database path
+      fields:
+        Provider_Name: 'ESENT'
+        EventID: '326'
+        Data: 'ntds (640) NTDSA: Attached database C:\Windows\NTDS\ntds.dit'
+    - reason: unrelated ESENT database (Windows Search)
+      fields:
+        Provider_Name: 'ESENT'
+        EventID: '326'
+        Data: 'SearchIndexer (1200) Windows: Attached database C:\ProgramData\Microsoft\Search\Windows.edb'

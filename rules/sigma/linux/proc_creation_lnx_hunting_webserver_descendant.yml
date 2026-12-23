@@ -1,0 +1,87 @@
+title: Web Server Ancestor Descendant Process (Linux Hunting Base)
+id: f7eb89c2-a673-4781-afb1-b99ac8625057
+status: experimental
+description: >
+  Correlation feeder for web-ancestor descendant command bursts on Linux. Matches
+  child and grandchild processes whose AncestorImages includes a web or application
+  server binary, excluding the web server workers themselves. Standalone alerting
+  is suppressed by informational severity.
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: rustinel-rules
+date: 2026-12-22
+modified: 2026-12-23
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.003
+  - attack.t1059
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_ancestor:
+    AncestorImages|endswith:
+      - '/apache2'
+      - '/httpd'
+      - '/nginx'
+      - '/lighttpd'
+      - '/caddy'
+      - '/php-fpm'
+      - '/php-fpm7.4'
+      - '/php-fpm8.0'
+      - '/php-fpm8.1'
+      - '/php-fpm8.2'
+      - '/php-fpm8.3'
+      - '/php-fpm8.4'
+      - '/uwsgi'
+      - '/gunicorn'
+      - '/java'
+      - '/node'
+      - '/dotnet'
+  selection_ancestor_execpath:
+    ParentExecPath|endswith: '/gunicorn'
+  filter_server_worker:
+    Image|endswith:
+      - '/apache2'
+      - '/httpd'
+      - '/nginx'
+      - '/lighttpd'
+      - '/caddy'
+      - '/php-fpm'
+      - '/php-fpm7.4'
+      - '/php-fpm8.0'
+      - '/php-fpm8.1'
+      - '/php-fpm8.2'
+      - '/php-fpm8.3'
+      - '/php-fpm8.4'
+      - '/uwsgi'
+      - '/gunicorn'
+  condition: 1 of selection_ancestor* and not filter_server_worker
+falsepositives:
+  - Web applications that spawn helper tools such as imagemagick, ffmpeg, or git.
+level: informational
+rustinel:
+  roles: [web_server]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the web-ancestor descendant burst replay suite.
+  tuning:
+    - surface: filter_server_worker
+      guidance: Add full paths of high-frequency application helpers (for example /usr/bin/convert).
+  negatives:
+    - reason: a web server worker fork itself
+      fields:
+        Image: /usr/sbin/nginx
+        CommandLine: 'nginx: worker process'
+        AncestorImages: [/usr/sbin/nginx]
+        User: www-data
+    - reason: an interactive administrator command under sshd
+      fields:
+        Image: /usr/bin/id
+        CommandLine: id
+        AncestorImages: [/usr/bin/bash, /usr/sbin/sshd]
+        User: root

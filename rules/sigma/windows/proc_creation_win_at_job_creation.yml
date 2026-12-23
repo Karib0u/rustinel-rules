@@ -1,0 +1,51 @@
+title: Legacy at.exe Scheduled Job Creation
+id: 24d256aa-1aa6-46e5-8b11-bd059f9b98ac
+status: experimental
+description: >
+  Detects execution of the legacy at.exe utility with scheduling arguments or
+  creation of .job files under \Windows\Tasks\. Deprecated in modern Windows
+  administration, at.exe is frequently used for persistence and lateral task
+  execution.
+references:
+  - https://attack.mitre.org/techniques/T1053/002/
+author: rustinel-rules
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1053.002
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    Image|endswith: '\at.exe'
+  selection_time_or_remote:
+    CommandLine|re: '(?i)(?:\b[0-2]?[0-9]:[0-5][0-9]\b|\\\\[^\s\\]+)'
+  filter_delete_or_help:
+    CommandLine|contains:
+      - '/delete'
+      - '/?'
+  condition: selection_img and selection_time_or_remote and not filter_delete_or_help
+falsepositives:
+  - Legacy maintenance scripts still calling at.exe.
+level: medium
+rustinel:
+  roles: [workstation, server, domain_controller]
+  telemetry: [process_creation]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel v1.13.0.
+  tuning:
+    - surface: ParentImage
+      guidance: Exclude verified legacy scheduling wrappers by full ParentImage path.
+  negatives:
+    - reason: listing current at jobs without arguments
+      fields:
+        Image: 'C:\Windows\System32\at.exe'
+        CommandLine: 'at.exe'
+    - reason: deleting an existing at job
+      fields:
+        Image: 'C:\Windows\System32\at.exe'
+        CommandLine: 'at.exe 1 /delete'
