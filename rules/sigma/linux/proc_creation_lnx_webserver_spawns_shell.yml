@@ -10,7 +10,7 @@ references:
   - https://attack.mitre.org/techniques/T1505/003/
 author: rustinel-rules
 date: 2026-06-04
-modified: 2026-12-22
+modified: 2026-12-23
 tags:
   - attack.execution
   - attack.persistence
@@ -33,6 +33,10 @@ detection:
     # php, php-fpm and php-cgi, including the versioned names Debian and
     # Ubuntu install (php8.2, php-fpm8.2).
     ParentImage|re: '/php(-fpm|-cgi)?[0-9.]*$'
+  selection_parent_execpath:
+    # Gunicorn is a Python script, so v1.13.0 resolves ParentImage to python3.x
+    # while ParentExecPath preserves the invoked script path.
+    ParentExecPath|endswith: '/gunicorn'
   selection_shell:
     Image|endswith:
       - '/bash'

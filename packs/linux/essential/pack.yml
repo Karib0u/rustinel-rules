@@ -4,7 +4,7 @@ description: Low-noise, high-confidence Linux detections for Rustinel. Safe defa
 os: linux
 level: essential
 pack_schema_version: 2
-requires_rustinel: ">=1.0.2"
+requires_rustinel: ">=1.13.0"
 default: true
 expected_false_positive_level: low
 status: test

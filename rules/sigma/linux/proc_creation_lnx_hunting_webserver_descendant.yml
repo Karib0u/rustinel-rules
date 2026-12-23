@@ -11,6 +11,7 @@ references:
   - https://attack.mitre.org/techniques/T1505/003/
 author: rustinel-rules
 date: 2026-12-22
+modified: 2026-12-23
 tags:
   - attack.persistence
   - attack.execution
@@ -39,6 +40,8 @@ detection:
       - '/java'
       - '/node'
       - '/dotnet'
+  selection_ancestor_execpath:
+    ParentExecPath|endswith: '/gunicorn'
   filter_server_worker:
     Image|endswith:
       - '/apache2'
@@ -55,7 +58,7 @@ detection:
       - '/php-fpm8.4'
       - '/uwsgi'
       - '/gunicorn'
-  condition: selection_ancestor and not filter_server_worker
+  condition: 1 of selection_ancestor* and not filter_server_worker
 falsepositives:
   - Web applications that spawn helper tools such as imagemagick, ffmpeg, or git.
 level: informational
