@@ -12,6 +12,7 @@ references:
   - https://attack.mitre.org/techniques/T1048/003/
 author: rustinel-rules
 date: 2026-11-27
+modified: 2026-12-22
 tags:
   - attack.command-and-control
   - attack.exfiltration
@@ -33,7 +34,7 @@ detection:
   filter_mail_auth:
     QueryName|re: '(?i)(?:^|\.)(?:_dmarc|_domainkey|_spf)\.'
   filter_service_suffix:
-    QueryName|re: '(?i)(?:^|\.)(?:cloudfront\.net|akamaiedge\.net|azureedge\.net|vpce\.amazonaws\.com|elb\.amazonaws\.com)\.?$'
+    QueryName|re: '(?i)(?:^|\.)(?:delivery\.mp\.microsoft\.com|cloudfront\.net|akamaiedge\.net|azureedge\.net|vpce\.amazonaws\.com|elb\.amazonaws\.com)\.?$'
   condition: 1 of selection_* and not 1 of filter_*
 falsepositives:
   - Generated names from private service discovery, security products, and CDNs outside the listed suffixes.
@@ -53,6 +54,10 @@ rustinel:
       fields:
         QueryName: api.github.com
         Image: 'C:\Windows\System32\curl.exe'
+    - reason: Windows Update delivery host with eight labels
+      fields:
+        QueryName: msedge.b.tlu.dl.delivery.mp.microsoft.com
+        Image: 'C:\Windows\System32\svchost.exe'
     - reason: IPv6 reverse lookup with a deep label hierarchy
       fields:
         QueryName: a.b.c.d.e.f.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa.

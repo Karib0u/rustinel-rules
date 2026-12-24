@@ -23,6 +23,7 @@ STARTUP = r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp\vendor.
 JAMF = "/usr/local/jamf/bin/jamf"
 BREW = "/opt/homebrew/Library/Homebrew/vendor/portable-ruby/3.4.5/bin/ruby"
 CRON = "/etc/crontab"
+VENDOR_UNIT = "/usr/lib/systemd/system/nginx.service"
 
 # (rule file, event fields, whether it must alert)
 CASES = []
@@ -89,6 +90,16 @@ for name, target in [
             ({"Image": "/tmp/dockerd", "TargetFilename": target}, True),
         ],
     )
+# Packaged units are trusted in the vendor directory only.
+add(
+    "file_event_lnx_systemd_persistence.yml",
+    [
+        ({"Image": PM + "dpkg", "TargetFilename": VENDOR_UNIT}, False),
+        ({"Image": "/tmp/dpkg", "TargetFilename": VENDOR_UNIT}, True),
+        ({"Image": PM + "dpkg", "TargetFilename": "/etc/systemd/system/nginx.service"}, True),
+        ({"Image": PM + "dpkg", "TargetFilename": "/tmp/x" + VENDOR_UNIT}, True),
+    ],
+)
 
 MAC_HOME = "/Users/alice/"
 for name, target in [

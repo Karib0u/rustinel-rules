@@ -164,6 +164,16 @@ CASES = {
                 True,
                 wmi(r"Provider::DeleteInstance - root\subscription : __FilterToConsumerBinding"),
             ),
+            (True, wmi(WMI_PUT + '__EventFilter.Name="select x"')),
+            # Defender inventories subscriptions in every namespace.
+            (
+                False,
+                wmi(
+                    r"Start IWbemServices::ExecQuery - root\subscription : "
+                    "select * from __EventFilter"
+                ),
+            ),
+            (False, wmi(WMI_QUERY + "select * from __FilterToConsumerBinding")),
             (
                 False,
                 wmi(WMI_QUERY + "SELECT * FROM Win32_OperatingSystem"),

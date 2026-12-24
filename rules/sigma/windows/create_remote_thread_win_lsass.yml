@@ -13,6 +13,7 @@ references:
   - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#windows-cross-process-thread-starts
 author: rustinel-rules
 date: 2026-12-03
+modified: 2026-12-22
 tags:
   - attack.credential-access
   - attack.defense-evasion
@@ -32,6 +33,11 @@ detection:
   # The creator of a new process starts its initial thread.
   filter_initial_thread:
     TargetParentProcessId|fieldref: SourceProcessId
+  # The kernel starts thread pool workers in most processes, LSASS included.
+  # Threads injected by a kernel driver also report System and are not covered.
+  filter_kernel:
+    SourceProcessId: 4
+    SourceImage: 'System'
   condition: selection and not 1 of filter_*
 falsepositives:
   - Security products that inject a monitoring thread into LSASS; allowlist
@@ -65,6 +71,13 @@ rustinel:
         SourceProcessId: '5100'
         TargetImage: 'C:\Windows\System32\lsass.exe'
         TargetParentProcessId: '600'
+    - reason: The kernel starting a thread pool worker in LSASS
+      fields:
+        SourceImage: 'System'
+        SourceProcessId: '4'
+        SourceParentProcessId: '0'
+        TargetImage: 'C:\Windows\System32\lsass.exe'
+        TargetParentProcessId: '944'
     - reason: A thread started in another process
       fields:
         SourceImage: 'C:\Users\alice\Downloads\tool.exe'

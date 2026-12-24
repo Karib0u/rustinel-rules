@@ -42,6 +42,11 @@ SHAPE_CASES = [
     ("lookalike CDN suffix", LONG_LABEL + ".notcloudfront.net", True),
     ("CDN name under another suffix", LONG_LABEL + ".cloudfront.net.example.com", True),
 ]
+WINDOWS_CASES = [
+    ("Windows Update delivery", "msedge.b.tlu.dl.delivery.mp.microsoft.com", False),
+    ("lookalike delivery suffix", "a.b.c.d.xdelivery.mp.microsoft.com", True),
+    ("delivery name under another suffix", "a.b.delivery.mp.microsoft.com.example.com", True),
+]
 
 
 def sample(name, image=None, **extra):
@@ -121,6 +126,10 @@ def main():
                     sample(LONG_LABEL + ".example.com", image, QueryTruncated="true"),
                     False,
                 )
+            )
+        if platform == "win":
+            shape.extend(
+                (case, sample(host, image), expected) for case, host, expected in WINDOWS_CASES
             )
         # Load the correlation with its base to verify the standalone shape alerts still fire.
         check_queries(engine, artifacts[f"{prefix}_tunnel_name_shape"], shape, correlation)

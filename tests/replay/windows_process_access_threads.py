@@ -138,6 +138,12 @@ CASES = {
         ("thread in LSASS from System32 rundll32", [LSASS_THREAD | {"SourceImage": RUNDLL}], 1),
         ("source image unresolved", [without(LSASS_THREAD, "SourceImage")], 1),
         (
+            "kernel thread pool worker",
+            [LSASS_THREAD | {"SourceImage": "System", "SourceProcessId": "4"}],
+            0,
+        ),
+        ("System name with another process ID", [LSASS_THREAD | {"SourceImage": "System"}], 1),
+        (
             "Wininit name outside System32",
             [LSASS_THREAD | {"SourceImage": TEMP_DIR + "wininit.exe"}],
             1,
