@@ -113,8 +113,8 @@ jobs:
           from engine_contract import read_pin
 
           pin = read_pin()
-          version = os.environ["INPUT_VERSION"] or pin["version"]
-          revision = os.environ["INPUT_REVISION"] or pin["revision"]
+          version = os.environ.get("INPUT_VERSION", "") or pin["version"]
+          revision = os.environ.get("INPUT_REVISION", "") or pin["revision"]
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"version={version}\nrevision={revision}\n")
           print(f"Using Rustinel {version} at {revision}")
