@@ -931,9 +931,15 @@ def report(
             "SKIP": "⏭️ SKIP",
         }
         for r in results:
+            reason = r.get("reason", "")
+            if not reason and r["status"] in ("FAIL", "FAIL (allowed)", "ERROR"):
+                if r.get("action_exit") not in (None, 0):
+                    reason = f"trigger_error (exit={r['action_exit']})"
+                else:
+                    reason = "missed_detection"
             lines.append(
                 f"| {r['name']} | {r['engine']} | {emoji.get(r['status'], r['status'])} | "
-                f"{r.get('reason', '')} |"
+                f"{reason} |"
             )
         if engine_error is not None:
             lines.extend(["", "Engine failed to start:", "", "```text", engine_error, "```"])

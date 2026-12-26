@@ -5,13 +5,23 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  atomic:
+    name: Atomic Release Gate
+    uses: ./.github/workflows/atomic-reusable.yml
+
   publish:
+    name: Publish Rules Release
+    needs: atomic
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Check release highlights
         run: |
@@ -22,7 +32,7 @@ jobs:
           fi
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
 
@@ -55,3 +65,24 @@ jobs:
             --title "Rustinel rules $GITHUB_REF_NAME" \
             --notes-file ".github/release-notes/${GITHUB_REF_NAME#v}.md" \
             --generate-notes
+
+  notify-engine:
+    name: Notify Rustinel to Sync Rules Pin
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger sync-rules-pin in Karib0u/rustinel
+        env:
+          CROSS_REPO_SYNC_TOKEN: ${{ secrets.CROSS_REPO_SYNC_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [[ -z "$CROSS_REPO_SYNC_TOKEN" ]]; then
+            echo "::warning::Skipping immediate engine pin sync: CROSS_REPO_SYNC_TOKEN is not set (daily schedule in Karib0u/rustinel will reconcile)."
+            exit 0
+          fi
+          GH_TOKEN="$CROSS_REPO_SYNC_TOKEN" gh api repos/Karib0u/rustinel/dispatches \
+            -f event_type=rules-released \
+            -f "client_payload[tag]=$TAG" \
+            -f "client_payload[sha]=$SHA"

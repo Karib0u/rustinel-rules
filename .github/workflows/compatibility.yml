@@ -1,0 +1,20 @@
+name: compatibility
+
+# Nightly cross-check of the pinned stable Rustinel engine against main rules.
+# The engine repository runs the matching nightly main-engine x main-rules check.
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compatibility-nightly
+  cancel-in-progress: true
+
+jobs:
+  stable-engine-x-main-rules:
+    name: Stable Engine x Main Rules
+    uses: ./.github/workflows/atomic-reusable.yml

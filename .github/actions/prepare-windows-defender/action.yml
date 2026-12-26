@@ -1,0 +1,23 @@
+name: Prepare Windows Defender
+description: Pause background Defender updates or verify and heal the Defender Operational Event Log channel on Windows runners.
+
+inputs:
+  mode:
+    description: "Execution mode: 'pause' (early job start) or 'prepare' (before atomics)."
+    required: true
+  rules-dir:
+    description: "Path to the rustinel-rules checkout."
+    required: false
+    default: "."
+
+runs:
+  using: composite
+  steps:
+    - name: Run Windows Defender preparation
+      shell: pwsh
+      env:
+        DEFENDER_MODE: ${{ inputs.mode }}
+        RULES_DIR: ${{ inputs.rules-dir }}
+      run: |
+        $script = Join-Path $env:RULES_DIR 'tests\atomic\prepare_windows_defender.ps1'
+        & $script -Mode $env:DEFENDER_MODE

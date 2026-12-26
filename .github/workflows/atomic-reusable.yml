@@ -1,0 +1,235 @@
+name: atomic-reusable
+
+on:
+  workflow_call:
+    inputs:
+      pack:
+        description: "Pack id to load (or 'auto')"
+        required: false
+        type: string
+        default: "auto"
+      filter:
+        description: "Only run tests whose name/id contains this substring"
+        required: false
+        type: string
+        default: ""
+      engine_version:
+        description: "Optional engine release version override (defaults to compatibility/engine.json)"
+        required: false
+        type: string
+        default: ""
+      engine_revision:
+        description: "Optional engine commit SHA override (defaults to compatibility/engine.json)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: Build atomic matrix
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.matrix.outputs.include }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Load shared atomic shard matrix
+        id: matrix
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          cfg = json.loads(Path("tests/atomic/ci-matrix.json").read_text(encoding="utf-8"))
+          windows_shards = cfg["windows_shards"]
+          if not isinstance(windows_shards, list) or not windows_shards:
+              raise SystemExit("tests/atomic/ci-matrix.json must define a non-empty windows_shards list")
+
+          include = [
+              {"os": "ubuntu-latest", "platform": "linux", "shard": "1/1"},
+              {"os": "macos-latest", "platform": "macos", "shard": "1/1"},
+          ]
+          for shard in windows_shards:
+              include.append({"os": "windows-latest", "platform": "windows", "shard": shard})
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"include={json.dumps(include)}\n")
+          PY
+
+  atomic:
+    needs: matrix
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.matrix.outputs.include) }}
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.shard == '1/1' && matrix.platform || format('{0} shard {1}', matrix.platform, matrix.shard) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Pause Windows Update and Defender background tasks
+        if: matrix.platform == 'windows'
+        uses: ./.github/actions/prepare-windows-defender
+        with:
+          mode: pause
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Build rules pack
+        shell: bash
+        run: |
+          uv sync --frozen
+          uv run python -c "import os, subprocess, sys; os.environ.pop('GITHUB_REF_TYPE', None); sys.exit(subprocess.call([sys.executable, 'tools/validate.py']))"
+          uv run python tools/build_packs.py
+
+      - name: Check atomic coverage metadata
+        shell: bash
+        run: |
+          python3 tests/atomic/run_atomics.py --check-coverage --strict-essential 2>/dev/null || \
+            python tests/atomic/run_atomics.py --check-coverage --strict-essential
+
+      - name: Read pinned rustinel version
+        id: engine
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.engine_version }}
+          INPUT_REVISION: ${{ inputs.engine_revision }}
+        run: |
+          uv run python - <<'PY'
+          import os
+          import sys
+          sys.path.insert(0, "tools")
+          from engine_contract import read_pin
+
+          pin = read_pin()
+          version = os.environ["INPUT_VERSION"] or pin["version"]
+          revision = os.environ["INPUT_REVISION"] or pin["revision"]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"version={version}\nrevision={revision}\n")
+          print(f"Using Rustinel {version} at {revision}")
+          PY
+
+      - name: Restore pinned Rustinel engine
+        id: engine-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: tests/atomic/.engine
+          key: rustinel-engine-${{ matrix.os }}-${{ steps.engine.outputs.version }}-${{ steps.engine.outputs.revision }}
+
+      - name: Install rustinel engine (Unix)
+        if: matrix.platform != 'windows' && steps.engine-cache.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ENGINE_VERSION: ${{ steps.engine.outputs.version }}
+          ENGINE_REVISION: ${{ steps.engine.outputs.revision }}
+        run: |
+          for attempt in 1 2 3; do
+            if curl -fsSL "https://raw.githubusercontent.com/Karib0u/rustinel/${ENGINE_REVISION}/scripts/install/install.sh" \
+                | sh -s -- --dir "$GITHUB_WORKSPACE/tests/atomic/.engine" --version "$ENGINE_VERSION" --force; then
+              exit 0
+            fi
+            echo "engine install attempt $attempt failed; retrying in $((attempt * 10))s" >&2
+            sleep "$((attempt * 10))"
+          done
+          echo "engine install failed after 3 attempts" >&2
+          exit 1
+
+      - name: Install rustinel engine (Windows)
+        if: matrix.platform == 'windows' && steps.engine-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        env:
+          ENGINE_VERSION: ${{ steps.engine.outputs.version }}
+          ENGINE_REVISION: ${{ steps.engine.outputs.revision }}
+        run: |
+          Invoke-WebRequest "https://raw.githubusercontent.com/Karib0u/rustinel/$($env:ENGINE_REVISION)/scripts/install/install.ps1" -OutFile install.ps1
+          $ok = $false
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            try {
+              powershell -ExecutionPolicy Bypass -File .\install.ps1 -InstallDir "$env:GITHUB_WORKSPACE\tests\atomic\.engine" -Version $env:ENGINE_VERSION -Force
+              if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            } catch {
+              Write-Host "attempt $attempt threw: $_"
+            }
+            Write-Host "engine install attempt $attempt failed; retrying in $($attempt * 10)s"
+            Start-Sleep -Seconds ($attempt * 10)
+          }
+          if (-not $ok) { exit 1 }
+
+      # Save the fresh install before the harness writes config, packs, or logs.
+      - name: Cache pinned Rustinel engine
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: tests/atomic/.engine
+          key: ${{ steps.engine-cache.outputs.cache-primary-key }}
+
+      - name: Restrict Rustinel engine ACLs (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $engineDir = "$env:GITHUB_WORKSPACE\tests\atomic\.engine"
+          icacls $engineDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          icacls "$engineDir\*" /reset /T
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check Sigma compatibility (sigma doctor)
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          engine="$GITHUB_WORKSPACE/tests/atomic/.engine/rustinel"
+          [ -f "$engine.exe" ] && engine="$engine.exe"
+          if [ "$PLATFORM" = windows ]; then
+            export RUSTINEL_CONFIG="${engine%/*}/sigma-doctor.toml"
+            printf '%s\n' '[windows]' 'security_domain_controller_events = true' \
+              'etw_process_access = true' > "$RUSTINEL_CONFIG"
+          fi
+          uv run python tools/sigma_doctor.py --engine "$engine" --platform "$PLATFORM"
+
+      - name: Run detection replay suites
+        if: matrix.platform == 'linux' || matrix.platform == 'macos'
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          uv run python tests/replay/run_all.py \
+            --engine tests/atomic/.engine/rustinel \
+            --platform "$PLATFORM"
+
+      - name: Run shared atomic suite
+        uses: ./.github/actions/run-atomic-suite
+        with:
+          platform: ${{ matrix.platform }}
+          rules-dir: .
+          engine-dir: ${{ github.workspace }}/tests/atomic/.engine
+          pack: ${{ inputs.pack }}
+          shard: ${{ matrix.shard }}
+          filter: ${{ inputs.filter }}
+          build-packs: "false"
+          prepare-defender: "true"
+          lock-windows-acls: "false"
+
+      - name: Upload report + engine logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atomic-report-${{ matrix.platform }}-${{ strategy.job-index }}
+          path: |
+            tests/atomic/report-*.json
+            tests/atomic/.engine/logs/
+            tests/atomic/.engine/engine.stdout.log
+          include-hidden-files: true
+          if-no-files-found: warn
