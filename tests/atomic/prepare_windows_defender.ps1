@@ -64,8 +64,11 @@ Write-Host "Defender Operational channel after workspace exclusion: record=$afte
 if ($after -eq $before) {
     Write-Host "Defender Operational channel did not advance after Add-MpPreference; bouncing channel"
     wevtutil gl "$channel"
-    Get-WinEvent -LogName $channel -MaxEvents 5 -ErrorAction SilentlyContinue |
-        Format-Table RecordId, Id, TimeCreated, ProviderName -AutoSize | Out-String | Write-Host
+    $recent = Get-WinEvent -LogName $channel -MaxEvents 5 -ErrorAction SilentlyContinue
+    $recent | Format-Table RecordId, Id, TimeCreated, ProviderName -AutoSize | Out-String | Write-Host
+    if ($recent -and $recent[0].Message) {
+        Write-Host "Latest Defender event ($($recent[0].Id)) message: $($recent[0].Message)"
+    }
     wevtutil sl "$channel" /e:false
     Start-Sleep -Seconds 1
     wevtutil sl "$channel" /e:true
@@ -74,8 +77,32 @@ if ($after -eq $before) {
     $probe = "C:\RustinelDefenderProbe-$PID"
     Add-MpPreference -ExclusionPath $probe -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
+    $probeApplied = @((Get-MpPreference -ErrorAction SilentlyContinue).ExclusionPath) -contains $probe
     Remove-MpPreference -ExclusionPath $probe -ErrorAction SilentlyContinue
     $healed = (Get-WinEvent -LogName $channel -MaxEvents 1 -ErrorAction SilentlyContinue).RecordId
-    Write-Host "Defender Operational channel after bounce + probe: record=$healed"
+    Write-Host "Defender Operational channel after bounce + probe: record=$healed probe_applied=$probeApplied"
+
+    if ($healed -eq $after) {
+        # Channel toggle alone does not re-bind the updated 4.18.x Defender provider
+        # into EventLog-System after a boot-time platform update; restart EventLog
+        # (and restore any running dependent services) before Rustinel starts.
+        Write-Host "Defender Operational channel still silent after toggle; restarting EventLog service"
+        $deps = @((Get-Service -Name EventLog -ErrorAction SilentlyContinue).DependentServices |
+            Where-Object { $_.Status -eq 'Running' } | Select-Object -ExpandProperty Name)
+        Restart-Service -Name EventLog -Force -ErrorAction SilentlyContinue
+        Start-Service -Name EventLog -ErrorAction SilentlyContinue
+        foreach ($dep in $deps) {
+            Start-Service -Name $dep -ErrorAction SilentlyContinue
+        }
+        Start-Sleep -Seconds 2
+
+        $probe2 = "C:\RustinelDefenderProbe2-$PID"
+        Add-MpPreference -ExclusionPath $probe2 -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2
+        $probe2Applied = @((Get-MpPreference -ErrorAction SilentlyContinue).ExclusionPath) -contains $probe2
+        Remove-MpPreference -ExclusionPath $probe2 -ErrorAction SilentlyContinue
+        $healed2 = (Get-WinEvent -LogName $channel -MaxEvents 1 -ErrorAction SilentlyContinue).RecordId
+        Write-Host "Defender Operational channel after EventLog restart + probe: record=$healed2 probe_applied=$probe2Applied"
+    }
 }
 exit 0
