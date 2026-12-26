@@ -1,8 +1,8 @@
 name: atomic
 
-# Firing tests: install the rustinel engine on real Windows, Linux + macOS
-# runners, perform an atomic action for each rule, and check the rule produced
-# an alert. Installs one pinned engine release via its official install scripts.
+# Firing tests: delegates matrix, environment preparation, and execution to the
+# shared reusable workflow, then exposes the required branch-protection rollup
+# checks ("linux" and "windows").
 on:
   workflow_dispatch:
     inputs:
@@ -22,254 +22,32 @@ permissions:
   contents: read
 
 jobs:
-  atomic:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-            shard: 1/1
-          # Distribute the Windows atomics across three independent engines.
-          - os: windows-latest
-            platform: windows
-            shard: 1/3
-          - os: windows-latest
-            platform: windows
-            shard: 2/3
-          - os: windows-latest
-            platform: windows
-            shard: 3/3
-          # macOS gates. Endpoint Security was expected to need an entitled
-          # runner; it initialises under sudo on hosted macos-latest and the pack
-          # has passed there on every run since engine v1.6.0.
-          - os: macos-latest
-            platform: macos
-            shard: 1/1
-    runs-on: ${{ matrix.os }}
-    name: ${{ matrix.shard == '1/1' && matrix.platform || format('{0} shard {1}', matrix.platform, matrix.shard) }}
-    steps:
-      - uses: actions/checkout@v7
+  suite:
+    name: Atomic Suite
+    uses: ./.github/workflows/atomic-reusable.yml
+    with:
+      pack: ${{ github.event.inputs.pack || 'auto' }}
+      filter: ${{ github.event.inputs.filter || '' }}
 
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-
-      - name: Build rules pack
-        run: |
-          uv sync --frozen
-          uv run python tools/validate.py
-          uv run python tools/build_packs.py
-        shell: bash
-
-      - name: Check atomic coverage metadata
-        run: python tests/atomic/run_atomics.py --check-coverage --strict-essential
-        shell: bash
-
-      # Use the same release and revision as the vendored field contract.
-      # Passing --version makes the install script skip latest-release resolution.
-      - name: Read pinned rustinel version
-        id: engine
-        run: |
-          uv run python - <<'PY'
-          import os
-          import sys
-          sys.path.insert(0, "tools")
-          from engine_contract import read_pin
-          pin = read_pin()
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write(f"version={pin['version']}\nrevision={pin['revision']}\n")
-          print(f"Pinned Rustinel {pin['version']} at {pin['revision']}")
-          PY
-        shell: bash
-
-      - name: Restore pinned Rustinel engine
-        id: engine-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: tests/atomic/.engine
-          key: rustinel-engine-${{ matrix.os }}-${{ steps.engine.outputs.version }}-${{ steps.engine.outputs.revision }}
-
-      - name: Install rustinel engine (Unix)
-        if: matrix.platform != 'windows' && steps.engine-cache.outputs.cache-hit != 'true'
-        run: |
-          for attempt in 1 2 3; do
-            if curl -fsSL https://raw.githubusercontent.com/Karib0u/rustinel/${{ steps.engine.outputs.revision }}/scripts/install/install.sh \
-                | sh -s -- --dir "$GITHUB_WORKSPACE/tests/atomic/.engine" --version "${{ steps.engine.outputs.version }}" --force; then
-              exit 0
-            fi
-            echo "engine install attempt $attempt failed; retrying in $((attempt * 10))s" >&2
-            sleep "$((attempt * 10))"
-          done
-          echo "engine install failed after 3 attempts" >&2
-          exit 1
-        shell: bash
-
-      - name: Install rustinel engine (Windows)
-        if: matrix.platform == 'windows' && steps.engine-cache.outputs.cache-hit != 'true'
-        run: |
-          Invoke-WebRequest https://raw.githubusercontent.com/Karib0u/rustinel/${{ steps.engine.outputs.revision }}/scripts/install/install.ps1 -OutFile install.ps1
-          $ok = $false
-          for ($attempt = 1; $attempt -le 3; $attempt++) {
-            try {
-              powershell -ExecutionPolicy Bypass -File .\install.ps1 -InstallDir "$env:GITHUB_WORKSPACE\tests\atomic\.engine" -Version "${{ steps.engine.outputs.version }}" -Force
-              if ($LASTEXITCODE -eq 0) { $ok = $true; break }
-            } catch {
-              Write-Host "attempt $attempt threw: $_"
-            }
-            Write-Host "engine install attempt $attempt failed; retrying in $($attempt * 10)s"
-            Start-Sleep -Seconds ($attempt * 10)
-          }
-          if (-not $ok) { exit 1 }
-        shell: pwsh
-
-      # Save the fresh install before the harness writes config, packs, or logs.
-      - name: Cache pinned Rustinel engine
-        if: steps.engine-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: tests/atomic/.engine
-          key: ${{ steps.engine-cache.outputs.cache-primary-key }}
-
-      - name: Restrict Rustinel engine ACLs (Windows)
-        if: matrix.platform == 'windows'
-        run: |
-          # Engine v1.9.1+ refuses portable inputs (including config.toml) that
-          # non-admin accounts can write. Hosted Windows runners can grant
-          # Authenticated Users or BUILTIN\Users write access on the workspace,
-          # so lock down the engine directory and reset extracted file ACLs
-          # before sigma doctor and the atomic harness read config.toml.
-          $engineDir = "$env:GITHUB_WORKSPACE\tests\atomic\.engine"
-          icacls $engineDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          icacls "$engineDir\*" /reset /T
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        shell: pwsh
-
-      # The engine's own verdict on every built pack for this platform. Fails on a
-      # parse/compile error or a can-never-fire production rule; degraded only
-      # warns. Preview is reported (promotion candidates), never failed.
-      - name: Check Sigma compatibility (sigma doctor)
-        run: |
-          engine="$GITHUB_WORKSPACE/tests/atomic/.engine/rustinel"
-          [ -f "$engine.exe" ] && engine="$engine.exe"
-          if [ "${{ matrix.platform }}" = windows ]; then
-            # Check the gated rules with their documented collectors enabled.
-            export RUSTINEL_CONFIG="${engine%/*}/sigma-doctor.toml"
-            printf '%s\n' '[windows]' 'security_domain_controller_events = true' \
-              'etw_process_access = true' > "$RUSTINEL_CONFIG"
-          fi
-          uv run python tools/sigma_doctor.py --engine "$engine" --platform "${{ matrix.platform }}"
-        shell: bash
-
-      # The canary atomic writes a tiny unsigned PE into the workspace and runs it
-      # so the engine can hash a process image whose SHA-256 is known in advance.
-      # Without the exclusion, real-time protection can quarantine it first.
-      # Also disable Defender's scheduled background updates on the ephemeral
-      # runner so a mid-run platform update does not tear down the Operational
-      # channel (15007) or restart WinDefend during Defender Event Log atomics.
-      - name: Prepare Defender and exclude workspace (Windows)
-        if: matrix.platform == 'windows'
-        run: |
-          Get-ScheduledTask -TaskPath '\Microsoft\Windows\Windows Defender\' -ErrorAction SilentlyContinue |
-            Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null
-          Start-Service -Name WinDefend -ErrorAction SilentlyContinue
-          for ($attempt = 1; $attempt -le 10; $attempt++) {
-            try {
-              Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE", "$env:TEMP" -ErrorAction Stop
-              break
-            } catch {
-              Write-Host "Defender readiness attempt $attempt failed: $_"
-              Start-Sleep -Seconds 3
-            }
-          }
-        shell: pwsh
-
-      - name: Run detection replay suites
-        if: matrix.platform == 'linux' || matrix.platform == 'macos'
-        run: |
-          uv run python tests/replay/run_all.py \
-            --engine tests/atomic/.engine/rustinel \
-            --platform "${{ matrix.platform }}"
-        shell: bash
-
-      - name: Run atomic tests (Linux)
-        if: matrix.platform == 'linux'
-        run: |
-          sudo -E python3 tests/atomic/run_atomics.py \
-            --platform linux \
-            --engine-dir "$GITHUB_WORKSPACE/tests/atomic/.engine" \
-            --pack "${{ github.event.inputs.pack || 'auto' }}" \
-            --shard "${{ matrix.shard }}" \
-            --filter "${{ github.event.inputs.filter }}"
-        shell: bash
-
-      - name: Run atomic tests (Windows)
-        if: matrix.platform == 'windows'
-        run: |
-          python tests\atomic\run_atomics.py `
-            --platform windows `
-            --engine-dir "$env:GITHUB_WORKSPACE\tests\atomic\.engine" `
-            --pack "${{ github.event.inputs.pack || 'auto' }}" `
-            --shard "${{ matrix.shard }}" `
-            --filter "${{ github.event.inputs.filter }}"
-        shell: pwsh
-
-      # macOS EndpointSecurity needs root; -E preserves the pinned engine
-      # version + workspace env into the sudo'd process.
-      - name: Run atomic tests (macOS)
-        if: matrix.platform == 'macos'
-        run: |
-          sudo -E python3 tests/atomic/run_atomics.py \
-            --platform macos \
-            --engine-dir "$GITHUB_WORKSPACE/tests/atomic/.engine" \
-            --pack "${{ github.event.inputs.pack || 'auto' }}" \
-            --shard "${{ matrix.shard }}" \
-            --filter "${{ github.event.inputs.filter }}"
-        shell: bash
-
-      # The engine runs as root on Unix and restricts its log directory to the
-      # owner. Hand ownership back to the runner after the engine exits so the
-      # artifact action can read the logs without weakening their permissions.
-      - name: Prepare engine logs for upload (Unix)
-        if: always() && matrix.platform != 'windows'
-        run: |
-          if [ -d tests/atomic/.engine/logs ]; then
-            sudo chown -R "$(id -u):$(id -g)" tests/atomic/.engine/logs
-          fi
-          if [ -f tests/atomic/.engine/engine.stdout.log ]; then
-            sudo chown "$(id -u):$(id -g)" tests/atomic/.engine/engine.stdout.log
-          fi
-        shell: bash
-
-      - name: Upload report + engine logs
-        if: always()
-        # Diagnostics only: an artifact-service outage must not fail a shard
-        # whose detections all fired (see run 48138765063).
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: atomic-report-${{ matrix.platform }}-${{ strategy.job-index }}
-          path: |
-            tests/atomic/report-*.json
-            tests/atomic/.engine/logs/
-            tests/atomic/.engine/engine.stdout.log
-          include-hidden-files: true   # .engine/ is a dotdir, skipped otherwise
-          if-no-files-found: warn
-
-  # Branch protection requires a check named "windows", so keep that name as the
-  # roll-up of the Windows shards.
-  windows:
-    name: windows
-    needs: atomic
+  # Branch protection requires exact check names "linux" and "windows".
+  linux:
+    name: linux
+    needs: suite
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Require every atomic shard to pass
+      - name: Require atomic suite to pass
         env:
-          RESULT: ${{ needs.atomic.result }}
-        run: |
-          # Stricter than strictly needed: it also goes red if linux or macOS
-          # fail, but macOS is documented above as a gate anyway.
-          [ "$RESULT" = "success" ]
+          RESULT: ${{ needs.suite.result }}
+        run: '[ "$RESULT" = "success" ]'
+
+  windows:
+    name: windows
+    needs: suite
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require atomic suite to pass
+        env:
+          RESULT: ${{ needs.suite.result }}
+        run: '[ "$RESULT" = "success" ]'

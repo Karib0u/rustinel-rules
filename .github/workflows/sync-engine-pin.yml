@@ -1,0 +1,92 @@
+name: sync-engine-pin
+
+# Automatically opens or updates a PR pinning compatibility/engine.json and
+# compatibility/field-availability.json whenever a new stable Rustinel release
+# is published (immediately via repository_dispatch, or reconciled daily).
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  repository_dispatch:
+    types: [engine-released]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional engine version (e.g. 1.13.1); defaults to latest stable release"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-engine-pin
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Sync Engine Pin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Refresh engine pin from latest stable Rustinel release
+        id: refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ github.event.inputs.version || github.event.client_payload.version || '' }}
+        run: |
+          if [[ -n "$INPUT_VERSION" ]]; then
+            version="${INPUT_VERSION#v}"
+          else
+            tag="$(gh api repos/Karib0u/rustinel/releases/latest --jq '.tag_name')"
+            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::warning::Latest Rustinel release tag '$tag' is not a stable vMAJOR.MINOR.PATCH tag; skipping."
+              exit 0
+            fi
+            version="${tag#v}"
+          fi
+          uv sync --frozen
+          uv run python tools/refresh_engine_contract.py --version "$version"
+          if ! git diff --quiet -- compatibility/engine.json compatibility/field-availability.json; then
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check sync PR credential
+        id: cred
+        if: steps.refresh.outputs.version != ''
+        env:
+          PIN_SYNC_TOKEN: ${{ secrets.PIN_SYNC_TOKEN }}
+          VERSION: ${{ steps.refresh.outputs.version }}
+        run: |
+          if [[ -z "$PIN_SYNC_TOKEN" ]]; then
+            echo "::warning::New Rustinel v${VERSION} available, but PIN_SYNC_TOKEN is not set; skipping automatic PR."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update engine pin PR
+        if: steps.refresh.outputs.version != '' && steps.cred.outputs.ready == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.PIN_SYNC_TOKEN }}
+          branch: automation/engine-pin
+          delete-branch: true
+          add-paths: |
+            compatibility/engine.json
+            compatibility/field-availability.json
+          commit-message: "chore(engine): pin Rustinel v${{ steps.refresh.outputs.version }}"
+          title: "chore(engine): pin Rustinel v${{ steps.refresh.outputs.version }}"
+          body: |
+            Updates `compatibility/engine.json` and `compatibility/field-availability.json` to Rustinel `v${{ steps.refresh.outputs.version }}`.
+
+            Review and merge once all validation and atomic firing tests pass.

@@ -685,7 +685,17 @@ class ContractLoadTests(unittest.TestCase):
         self.assertIn(pin["revision"], output.getvalue())
 
     def test_atomic_workflow_emits_shared_pin_for_install_steps(self):
-        workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/atomic.yml").read_text())
+        caller = yaml.safe_load((REPO_ROOT / ".github/workflows/atomic.yml").read_text())
+        self.assertEqual(
+            caller["jobs"]["suite"]["uses"], "./.github/workflows/atomic-reusable.yml"
+        )
+        release = yaml.safe_load((REPO_ROOT / ".github/workflows/release.yml").read_text())
+        self.assertEqual(
+            release["jobs"]["atomic"]["uses"], "./.github/workflows/atomic-reusable.yml"
+        )
+        workflow = yaml.safe_load(
+            (REPO_ROOT / ".github/workflows/atomic-reusable.yml").read_text()
+        )
         step = next(s for s in workflow["jobs"]["atomic"]["steps"] if s.get("id") == "engine")
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "output"

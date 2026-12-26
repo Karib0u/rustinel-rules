@@ -1,0 +1,169 @@
+name: Run Rustinel Atomic Suite
+description: Shared atomic test runner (pack build, coverage check, Defender prep, Windows ACL lockdown, run_atomics.py, and Unix log ownership fix).
+
+inputs:
+  platform:
+    description: "Target platform: linux, windows, or macos."
+    required: true
+  rules-dir:
+    description: "Path to the rustinel-rules checkout."
+    required: false
+    default: "."
+  engine-bin:
+    description: "Explicit path to the rustinel binary (optional; omit to use engine-dir)."
+    required: false
+    default: ""
+  engine-dir:
+    description: "Engine working directory passed to run_atomics.py."
+    required: true
+  pack:
+    description: "Pack id to load (or 'auto')."
+    required: false
+    default: "auto"
+  shard:
+    description: "Shard selector such as '1/1' or '1/3'."
+    required: false
+    default: "1/1"
+  filter:
+    description: "Optional substring filter for atomic test names/IDs."
+    required: false
+    default: ""
+  build-packs:
+    description: "Whether to install uv, validate rules, build packs, and check atomic coverage."
+    required: false
+    default: "true"
+  uv-cache:
+    description: "Whether to enable uv cache when build-packs is true."
+    required: false
+    default: "false"
+  prepare-defender:
+    description: "Whether to run Windows Defender exclusion and Event Log channel check before atomics."
+    required: false
+    default: "true"
+  lock-windows-acls:
+    description: "Whether to lock down engine-dir ACLs on Windows before running atomics."
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Install uv
+      if: inputs.build-packs == 'true'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: ${{ inputs.uv-cache == 'true' }}
+
+    - name: Build rules pack
+      if: inputs.build-packs == 'true'
+      shell: bash
+      env:
+        RULES_DIR: ${{ inputs.rules-dir }}
+      run: |
+        cd "$RULES_DIR"
+        uv sync --frozen
+        # Validate a rules commit, not an enclosing engine release tag.
+        uv run python -c "import os, subprocess, sys; os.environ.pop('GITHUB_REF_TYPE', None); sys.exit(subprocess.call([sys.executable, 'tools/validate.py']))"
+        uv run python tools/build_packs.py
+
+    - name: Check atomic coverage metadata
+      if: inputs.build-packs == 'true'
+      shell: bash
+      env:
+        RULES_DIR: ${{ inputs.rules-dir }}
+      run: |
+        cd "$RULES_DIR"
+        python3 tests/atomic/run_atomics.py --check-coverage --strict-essential 2>/dev/null || \
+          python tests/atomic/run_atomics.py --check-coverage --strict-essential
+
+    - name: Prepare Defender and verify Operational channel (Windows)
+      if: inputs.platform == 'windows' && inputs.prepare-defender == 'true'
+      shell: pwsh
+      env:
+        RULES_DIR: ${{ inputs.rules-dir }}
+      run: |
+        $script = Join-Path $env:RULES_DIR 'tests\atomic\prepare_windows_defender.ps1'
+        & $script -Mode prepare
+
+    - name: Lock down engine directory ACLs (Windows)
+      if: inputs.platform == 'windows' && inputs.lock-windows-acls == 'true'
+      shell: pwsh
+      env:
+        ENGINE_DIR: ${{ inputs.engine-dir }}
+      run: |
+        # Hosted Windows runners can grant Users write on D:\a, and Rustinel
+        # refuses portable inputs writable by non-admin accounts.
+        New-Item -ItemType Directory -Path $env:ENGINE_DIR -Force | Out-Null
+        $runner = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        icacls $env:ENGINE_DIR /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*${runner}:(OI)(CI)F"
+        if ($LASTEXITCODE -ne 0) { throw "icacls failed on $env:ENGINE_DIR" }
+
+    - name: Run atomic tests (Unix)
+      if: inputs.platform != 'windows'
+      shell: bash
+      env:
+        PLATFORM: ${{ inputs.platform }}
+        RULES_DIR: ${{ inputs.rules-dir }}
+        ENGINE_BIN: ${{ inputs.engine-bin }}
+        ENGINE_DIR: ${{ inputs.engine-dir }}
+        PACK: ${{ inputs.pack }}
+        SHARD: ${{ inputs.shard }}
+        FILTER: ${{ inputs.filter }}
+      run: |
+        ABS_RULES="$(cd "$RULES_DIR" && pwd)"
+        cd "$ABS_RULES"
+        args=(
+          tests/atomic/run_atomics.py
+          --platform "$PLATFORM"
+          --engine-dir "$ENGINE_DIR"
+          --rules-dir "$ABS_RULES"
+          --pack "$PACK"
+          --shard "$SHARD"
+        )
+        if [ -n "$ENGINE_BIN" ]; then
+          args+=(--engine-bin "$ENGINE_BIN")
+        fi
+        if [ -n "$FILTER" ]; then
+          args+=(--filter "$FILTER")
+        fi
+        set +e
+        sudo -E python3 "${args[@]}"
+        rc=$?
+        set -e
+        if [ -d "$ENGINE_DIR/logs" ]; then
+          sudo chown -R "$(id -u):$(id -g)" "$ENGINE_DIR/logs"
+        fi
+        if [ -f "$ENGINE_DIR/engine.stdout.log" ]; then
+          sudo chown "$(id -u):$(id -g)" "$ENGINE_DIR/engine.stdout.log"
+        fi
+        exit "$rc"
+
+    - name: Run atomic tests (Windows)
+      if: inputs.platform == 'windows'
+      shell: pwsh
+      env:
+        RULES_DIR: ${{ inputs.rules-dir }}
+        ENGINE_BIN: ${{ inputs.engine-bin }}
+        ENGINE_DIR: ${{ inputs.engine-dir }}
+        PACK: ${{ inputs.pack }}
+        SHARD: ${{ inputs.shard }}
+        FILTER: ${{ inputs.filter }}
+      run: |
+        $absRules = (Resolve-Path $env:RULES_DIR).Path
+        Set-Location $absRules
+        $argsList = @(
+          'tests\atomic\run_atomics.py',
+          '--platform', 'windows',
+          '--engine-dir', $env:ENGINE_DIR,
+          '--rules-dir', $absRules,
+          '--pack', $env:PACK,
+          '--shard', $env:SHARD
+        )
+        if (-not [string]::IsNullOrWhiteSpace($env:ENGINE_BIN)) {
+          $argsList += @('--engine-bin', $env:ENGINE_BIN)
+        }
+        if (-not [string]::IsNullOrWhiteSpace($env:FILTER)) {
+          $argsList += @('--filter', $env:FILTER)
+        }
+        python @argsList
+        exit $LASTEXITCODE
