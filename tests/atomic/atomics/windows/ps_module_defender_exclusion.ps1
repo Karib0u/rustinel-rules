@@ -8,21 +8,49 @@
 # engine start), then removes the exclusion and restores the policy. The exclusion
 # is a never-used folder name. Tamper Protection can block the change on some
 # images; CI has shown it fires on hosted runners.
-$ErrorActionPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Continue'
 $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ModuleLogging'
 $existed = Test-Path $key
 # Unique path per run so retries always mutate Defender state and emit Event ID 5007.
 $path = "C:\RustinelAtomicExclusion-$PID-$(Get-Date -Format 'HHmmssfff')"
 
 try {
-  New-Item -Path "$key\ModuleNames" -Force | Out-Null
-  New-ItemProperty -Path $key -Name EnableModuleLogging -Value 1 -PropertyType DWord -Force | Out-Null
-  New-ItemProperty -Path "$key\ModuleNames" -Name '*' -Value '*' -PropertyType String -Force | Out-Null
+  # Wait briefly if WinDefend is restarting (for example during a background platform update).
+  $svc = Get-Service -Name WinDefend -ErrorAction SilentlyContinue
+  if ($svc -and $svc.Status -ne 'Running') {
+    Start-Service -Name WinDefend -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 10; $i++) {
+      Start-Sleep -Seconds 1
+      $svc.Refresh()
+      if ($svc.Status -eq 'Running') { break }
+    }
+  }
 
-  & powershell.exe -NoProfile -Command "Add-MpPreference -ExclusionPath '$path'; Start-Sleep -Seconds 2; Remove-MpPreference -ExclusionPath '$path'" | Out-Null
+  New-Item -Path "$key\ModuleNames" -Force -ErrorAction SilentlyContinue | Out-Null
+  New-ItemProperty -Path $key -Name EnableModuleLogging -Value 1 -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null
+  New-ItemProperty -Path "$key\ModuleNames" -Name '*' -Value '*' -PropertyType String -Force -ErrorAction SilentlyContinue | Out-Null
+
+  $cmd = @"
+`$added = `$false
+for (`$attempt = 1; `$attempt -le 2; `$attempt++) {
+  try {
+    Add-MpPreference -ExclusionPath '$path' -ErrorAction Stop
+    `$added = `$true
+    break
+  } catch {
+    Write-Error "Add-MpPreference attempt `$attempt failed: `$_"
+    Start-Sleep -Seconds 3
+  }
+}
+if (`$added) {
+  Start-Sleep -Seconds 2
+  Remove-MpPreference -ExclusionPath '$path' -ErrorAction SilentlyContinue
+}
+"@
+  & powershell.exe -NoProfile -Command $cmd
   Start-Sleep -Seconds 2
 } finally {
-  Remove-MpPreference -ExclusionPath $path
-  if (-not $existed) { Remove-Item -Path $key -Recurse -Force }
+  Remove-MpPreference -ExclusionPath $path -ErrorAction SilentlyContinue
+  if (-not $existed) { Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue }
 }
 exit 0

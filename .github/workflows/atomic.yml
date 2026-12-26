@@ -166,9 +166,24 @@ jobs:
       # The canary atomic writes a tiny unsigned PE into the workspace and runs it
       # so the engine can hash a process image whose SHA-256 is known in advance.
       # Without the exclusion, real-time protection can quarantine it first.
-      - name: Exclude workspace from Defender (Windows, for the IOC canary)
+      # Also disable Defender's scheduled background updates on the ephemeral
+      # runner so a mid-run platform update does not tear down the Operational
+      # channel (15007) or restart WinDefend during Defender Event Log atomics.
+      - name: Prepare Defender and exclude workspace (Windows)
         if: matrix.platform == 'windows'
-        run: Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE" -ErrorAction SilentlyContinue
+        run: |
+          Get-ScheduledTask -TaskPath '\Microsoft\Windows\Windows Defender\' -ErrorAction SilentlyContinue |
+            Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null
+          Start-Service -Name WinDefend -ErrorAction SilentlyContinue
+          for ($attempt = 1; $attempt -le 10; $attempt++) {
+            try {
+              Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE", "$env:TEMP" -ErrorAction Stop
+              break
+            } catch {
+              Write-Host "Defender readiness attempt $attempt failed: $_"
+              Start-Sleep -Seconds 3
+            }
+          }
         shell: pwsh
 
       - name: Run detection replay suites
