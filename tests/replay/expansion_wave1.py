@@ -405,7 +405,12 @@ def run_engine(engine, repo, platform, rule_files, events):
 
 def replay_single_events(engine, repo, platform):
     events, expected = [], set()
-    # Correlation rules load with their base but never fire on unique events.
+    # Load detection rules without the mass-rename correlation so the base rule
+    # can be exercised standalone even when the engine suppresses generate:false
+    # correlation feeders.
+    single_rule_files = [
+        name for name in RULE_FILES[platform] if not name.endswith("_ransomware_mass_rename.yml")
+    ]
     for index, (category, event_id, opcode, fields, title) in enumerate(cases(platform), 1):
         events.append(
             make_event(
@@ -414,7 +419,7 @@ def replay_single_events(engine, repo, platform):
         )
         if title is not None:
             expected.add((index, title))
-    alerts = run_engine(engine, repo, platform, RULE_FILES[platform], events)
+    alerts = run_engine(engine, repo, platform, single_rule_files, events)
     actual = {(int(alert["process.pid"]), alert["rule.name"]) for alert in alerts}
     if actual != expected or len(alerts) != len(expected):
         raise RuntimeError(
