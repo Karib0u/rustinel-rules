@@ -12,6 +12,7 @@ references:
   - https://attack.mitre.org/techniques/T1486/
 author: rustinel-rules
 date: 2026-10-08
+modified: 2026-12-28
 tags:
   - attack.impact
   - attack.t1486
