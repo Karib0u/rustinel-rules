@@ -13,6 +13,7 @@ references:
   - https://attack.mitre.org/techniques/T1070/003/
 author: rustinel-rules
 date: 2026-09-12
+modified: 2026-12-28
 tags:
   - attack.defense-evasion
   - attack.t1070.003
@@ -27,7 +28,17 @@ detection:
       - '.sh_history'
       - '.ksh_history'
       - '/.history'
-  condition: selection
+  filter_pkg_cache:
+    SourceFilename|contains:
+      - '/node_modules/'
+      - '/.npm/'
+      - '/.pnpm-store/'
+      - '/.yarn/'
+      - '/.cache/'
+  filter_system_volume:
+    SourceFilename|startswith:
+      - '/System/Volumes/Hardware/'
+  condition: selection and not 1 of filter_*
 falsepositives:
   - Backup or dotfile tooling that rotates history files by renaming them.
 level: medium
@@ -57,3 +68,8 @@ rustinel:
         Image: "/bin/mv"
         SourceFilename: "/tmp/a.txt"
         TargetFilename: "/tmp/b.txt"
+    - reason: "macOS IOMFB_bics_daemon renaming /System/Volumes/Hardware/.history"
+      fields:
+        Image: "/usr/libexec/IOMFB_bics_daemon"
+        SourceFilename: "/System/Volumes/Hardware/.history"
+        TargetFilename: "/System/Volumes/Hardware/history"
