@@ -27,6 +27,16 @@ detection:
       - '\AppData\'
       - '\.git\'
       - '\node_modules\'
+      - '\.npm\'
+      - '\.cargo\'
+      - '\.rustup\'
+      - '\.uv\'
+      - '\.gradle\'
+      - '\.m2\'
+      - '\.vscode\'
+      - '\.cursor\'
+      - '\.gemini\'
+      - '\.claude\'
   filter_trusted:
     Image:
       - 'C:\Windows\System32\msiexec.exe'

@@ -26,6 +26,18 @@ detection:
       - '/node_modules/'
       - '/.cache/'
       - '/.cargo/'
+      - '/.rustup/'
+      - '/.npm/'
+      - '/.pnpm-store/'
+      - '/.yarn/'
+      - '/.bun/'
+      - '/.uv/'
+      - '/.gradle/'
+      - '/.m2/'
+      - '/.vscode/'
+      - '/.cursor/'
+      - '/.gemini/'
+      - '/.claude/'
   filter_trusted:
     Image:
       - '/usr/bin/git'
@@ -52,3 +64,13 @@ rustinel:
         Image: /Applications/Safari.app/Contents/MacOS/Safari
         TargetFilename: /Users/alice/Library/Caches/com.apple.Safari/Cache.db
         ProcessId: '6100'
+    - reason: npx renaming inside npm cache
+      fields:
+        Image: /opt/homebrew/bin/node
+        TargetFilename: /Users/alice/.npm/_cacache/index-v5/3b/ea/f7a2731b
+        ProcessId: '6101'
+    - reason: IDE metadata rename under .gemini
+      fields:
+        Image: /Applications/Antigravity.app/Contents/Resources/bin/language_server
+        TargetFilename: /Users/alice/.gemini/antigravity/annotations/session.pbtxt
+        ProcessId: '6102'

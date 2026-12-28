@@ -21,7 +21,11 @@ logsource:
 detection:
   selection:
     TargetFilename|re: '(?i)\.([a-z0-9_-]*(locked|encrypted|crypted|ransom)[a-z0-9_-]*|crypt|enc|lockbit|wncry)$'
-  condition: selection
+  filter_apple_system:
+    TargetFilename|startswith:
+      - '/private/var/db/biome/'
+      - '/System/Volumes/'
+  condition: selection and not filter_apple_system
 falsepositives:
   - Encryption tools that rename output to .enc or .crypt (gpg, openssl wrappers,
     backup software); the correlation threshold keeps these quiet.
@@ -56,3 +60,7 @@ rustinel:
       fields:
         TargetFilename: "/Users/alice/Documents/draft.tmp"
         Image: "/usr/bin/python3"
+    - reason: "Apple biomed bookmark ending in .ScreenLocked"
+      fields:
+        TargetFilename: "/private/var/db/biome/compute/sessions/C07C45D1/bookmarks/server/com.apple.BiomeAgent/Device.ScreenLocked"
+        Image: "/System/Library/PrivateFrameworks/BiomeStreams.framework/Support/biomed"

@@ -34,7 +34,14 @@ detection:
       - '.ash_history'
       - '.ksh_history'
       - '/.history'
-  condition: selection
+  filter_pkg_cache:
+    TargetFilename|contains:
+      - '/node_modules/'
+      - '/.npm/'
+      - '/.pnpm-store/'
+      - '/.yarn/'
+      - '/.cache/'
+  condition: selection and not filter_pkg_cache
 falsepositives:
   - Dotfile managers and provisioning tools that replace a home directory wholesale.
   - Container image builds that strip history files as a cleanup step.
@@ -62,3 +69,7 @@ rustinel:
       fields:
         Image: "/usr/bin/rm"
         TargetFilename: "/tmp/build.log"
+    - reason: "npm cleaning .history inside node_modules"
+      fields:
+        Image: "/usr/bin/node"
+        TargetFilename: "/home/alice/.npm/_npx/1234/node_modules/.node-domexception-abc/.history"

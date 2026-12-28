@@ -29,7 +29,14 @@ detection:
       - '.ash_history'
       - '.ksh_history'
       - '/.history'
-  condition: selection
+  filter_pkg_cache:
+    SourceFilename|contains:
+      - '/node_modules/'
+      - '/.npm/'
+      - '/.pnpm-store/'
+      - '/.yarn/'
+      - '/.cache/'
+  condition: selection and not filter_pkg_cache
 falsepositives:
   - Backup or dotfile tooling that rotates history files by renaming them.
 level: medium
@@ -59,3 +66,8 @@ rustinel:
         Image: "/usr/bin/mv"
         SourceFilename: "/tmp/a.txt"
         TargetFilename: "/tmp/b.txt"
+    - reason: "npm renaming .history inside node_modules"
+      fields:
+        Image: "/usr/bin/node"
+        SourceFilename: "/home/alice/.npm/_npx/1234/node_modules/.node-domexception-abc/.history"
+        TargetFilename: "/home/alice/.npm/_npx/1234/node_modules/.node-domexception-abc/.history.bak"

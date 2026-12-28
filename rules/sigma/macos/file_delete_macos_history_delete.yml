@@ -32,7 +32,17 @@ detection:
       - '.sh_history'
       - '.ksh_history'
       - '/.history'
-  condition: selection
+  filter_pkg_cache:
+    TargetFilename|contains:
+      - '/node_modules/'
+      - '/.npm/'
+      - '/.pnpm-store/'
+      - '/.yarn/'
+      - '/.cache/'
+  filter_system_volume:
+    TargetFilename|startswith:
+      - '/System/Volumes/Hardware/'
+  condition: selection and not 1 of filter_*
 falsepositives:
   - Dotfile managers and provisioning tools that replace a home directory wholesale.
   - Migration Assistant and similar tooling rewriting a user's home directory.
@@ -60,3 +70,7 @@ rustinel:
       fields:
         Image: "/bin/rm"
         TargetFilename: "/tmp/build.log"
+    - reason: "npx cleaning .history inside node_modules"
+      fields:
+        Image: "/opt/homebrew/bin/node"
+        TargetFilename: "/Users/alice/.npm/_npx/1234/node_modules/.node-domexception-abc/.history"
