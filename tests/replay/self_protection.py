@@ -138,7 +138,10 @@ CASES = {
             [
                 {
                     "Image": "System",
-                    "TargetFilename": r"C:\ProgramData\Rustinel\rules\staging\install-4304\extracted\sigma\rule.yml",
+                    "TargetFilename": (
+                        r"C:\ProgramData\Rustinel\rules\staging\install-4304"
+                        r"\extracted\sigma\rule.yml"
+                    ),
                 }
             ],
             0,

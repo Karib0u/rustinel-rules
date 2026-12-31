@@ -135,7 +135,10 @@ CASES = {
                     i * 15,
                     {
                         "Image": r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-                        "TargetFilename": rf"C:\Users\alice\AppData\Local\Temp\__PSScriptPolicyTest_abc1234{i}.a1b.ps1",
+                        "TargetFilename": (
+                            r"C:\Users\alice\AppData\Local\Temp"
+                            rf"\__PSScriptPolicyTest_abc1234{i}.a1b.ps1"
+                        ),
                     },
                 )
                 for i in range(5)
