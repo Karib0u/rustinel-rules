@@ -13,7 +13,7 @@ references:
   - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/sigma.md#process-ancestry
 author: rustinel-rules
 date: 2026-12-10
-modified: 2026-12-22
+modified: 2026-12-31
 tags:
   - attack.privilege-escalation
   - attack.defense-evasion
@@ -60,7 +60,13 @@ detection:
       - '/sudo'
       - '/sudo.ws'
       - '/sudo-rs'
-  condition: selection_shell and 1 of selection_gtfo_parent* and selection_sudo_grandparent
+  filter_tar_compressor:
+    # GNU tar (-z/-j/-J/--zstd) invokes `/bin/sh -c <compressor>` (and `-d` on extract).
+    # Anchored with no shell metacharacters so GTFOBins --checkpoint-action and
+    # command-injection payloads (`gzip; sh`) still alert.
+    ParentImage|endswith: '/tar'
+    CommandLine|re: '^(?:/(?:usr/)?bin/)?sh -c (?:gzip|gunzip|pigz|bzip2|bunzip2|pbzip2|xz|unxz|pixz|zstd|unzstd|lz4|lzop|lzip|compress)(?: --?[a-zA-Z0-9]+)*$'
+  condition: selection_shell and 1 of selection_gtfo_parent* and selection_sudo_grandparent and not filter_tar_compressor
 falsepositives:
   - Administrators intentionally invoking a subshell from `sudo vim` or running
     an orchestration script under `sudo python3` that shells out; filter by
@@ -99,3 +105,10 @@ rustinel:
         EffectiveUserId: '0'
         ParentImage: '/usr/bin/python3'
         GrandparentImage: '/usr/sbin/cron'
+    - reason: GNU tar under sudo spawning its compression helper via /bin/sh -c gzip
+      fields:
+        Image: '/usr/bin/dash'
+        CommandLine: '/bin/sh -c gzip'
+        EffectiveUserId: '0'
+        ParentImage: '/usr/bin/tar'
+        GrandparentImage: '/usr/bin/sudo'

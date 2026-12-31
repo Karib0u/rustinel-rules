@@ -133,6 +133,21 @@ CASES = {
             [{"Image": WIN_RUSTINEL, "TargetFilename": WIN_RULE}],
             0,
         ),
+        (
+            "Windows System kernel lazy-writer flushing staged pack files",
+            [
+                {
+                    "Image": "System",
+                    "TargetFilename": r"C:\ProgramData\Rustinel\rules\staging\install-4304\extracted\sigma\rule.yml",
+                }
+            ],
+            0,
+        ),
+        (
+            "Windows System kernel lazy-writer flushing config.toml",
+            [{"Image": "System", "TargetFilename": WIN_CFG}],
+            0,
+        ),
     ],
     "proc_creation_lnx_ebpf_or_rustinel_tamper": [
         (

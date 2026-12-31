@@ -128,6 +128,20 @@ CASES = {
             ],
             0,
         ),
+        (
+            "PowerShell startup __PSScriptPolicyTest_ policy probes stay quiet",
+            [
+                (
+                    i * 15,
+                    {
+                        "Image": r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+                        "TargetFilename": rf"C:\Users\alice\AppData\Local\Temp\__PSScriptPolicyTest_abc1234{i}.a1b.ps1",
+                    },
+                )
+                for i in range(5)
+            ],
+            0,
+        ),
     ],
     "proc_creation_lnx_hunting_webserver_descendant_burst": [
         (

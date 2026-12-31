@@ -16,6 +16,7 @@ references:
   - https://attack.mitre.org/techniques/T1543/004/
 author: rustinel-rules
 date: 2026-10-08
+modified: 2026-12-31
 tags:
   - attack.persistence
   - attack.t1543.001
@@ -25,10 +26,9 @@ logsource:
   product: macos
 detection:
   selection_path:
-    TargetFilename|contains:
-      - '/Library/LaunchAgents/'
-      - '/Library/LaunchDaemons/'
-    TargetFilename|endswith: '.plist'
+    # Anchor to actual macOS launchd persistence directories so copying an .app
+    # bundle containing Contents/Library/LaunchAgents/*.plist does not match.
+    TargetFilename|re: '^(/Library/Launch(?:Agents|Daemons)/|/Users/[^/]+/Library/Launch(?:Agents|Daemons)/|(?:/private)?/var/root/Library/Launch(?:Agents|Daemons)/).*\.plist$'
   selection_writer:
     Image|endswith:
       - '/sh'
@@ -72,3 +72,7 @@ rustinel:
       fields:
         Image: "/Applications/Tool.app/Contents/MacOS/Tool"
         TargetFilename: "/Users/alice/Library/LaunchAgents/com.vendor.tool.plist"
+    - reason: "ditto unpacking an app bundle with an embedded LaunchAgents plist in Caches"
+      fields:
+        Image: "/usr/bin/ditto"
+        TargetFilename: "/Users/alice/Library/Caches/updater/App.app/Contents/Library/LaunchAgents/Helper.plist"
