@@ -180,6 +180,45 @@ CASES = {
         ),
         ("non-sudo grandparent", [SUDO_GTFO | {"GrandparentImage": "/usr/bin/bash"}], 0),
         ("grandparent unresolved", [without(SUDO_GTFO, "GrandparentImage")], 0),
+        (
+            "sudo -> tar -> /bin/sh -c gzip compression helper stays quiet",
+            [
+                SUDO_GTFO
+                | {
+                    "Image": "/usr/bin/dash",
+                    "CommandLine": "/bin/sh -c gzip",
+                    "ParentImage": "/usr/bin/tar",
+                    "GrandparentImage": "/usr/bin/sudo",
+                }
+            ],
+            0,
+        ),
+        (
+            "sudo -> tar -> /bin/sh -c gzip; id command injection still alerts",
+            [
+                SUDO_GTFO
+                | {
+                    "Image": "/usr/bin/dash",
+                    "CommandLine": "/bin/sh -c gzip; id",
+                    "ParentImage": "/usr/bin/tar",
+                    "GrandparentImage": "/usr/bin/sudo",
+                }
+            ],
+            1,
+        ),
+        (
+            "sudo -> tar --checkpoint-action=exec=/bin/sh still alerts",
+            [
+                SUDO_GTFO
+                | {
+                    "Image": "/usr/bin/dash",
+                    "CommandLine": "/bin/sh",
+                    "ParentImage": "/usr/bin/tar",
+                    "GrandparentImage": "/usr/bin/sudo",
+                }
+            ],
+            1,
+        ),
     ],
 }
 

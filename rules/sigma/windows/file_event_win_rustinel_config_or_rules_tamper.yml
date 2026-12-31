@@ -13,6 +13,7 @@ references:
   - https://github.com/Karib0u/rustinel/blob/v1.12.0/docs/operations.md
 author: rustinel-rules
 date: 2026-12-10
+modified: 2026-12-31
 tags:
   - attack.defense-evasion
   - attack.t1562.001
@@ -28,7 +29,12 @@ detection:
   # folder must still alert.
   filter_rustinel:
     Image|re: '(?i)^[a-z]:\\program files\\rustinel\\rustinel\.exe$'
-  condition: selection_target and not filter_rustinel
+  filter_system_lazy_writer:
+    # Windows NTFS Cache Manager (PID 4 / System) flushes dirty pages written by
+    # `rustinel setup` or `rustinel rules update` as ETW FileIO writes attributed
+    # to Image=System. Unauthorized user-mode writers still alert on their own Image.
+    Image: 'System'
+  condition: selection_target and not filter_rustinel and not filter_system_lazy_writer
 falsepositives:
   - Configuration-management agents (SCCM, Intune, Ansible) pushing updated
     Rustinel configs or custom rules; allowlist their exact installed paths.
@@ -57,3 +63,7 @@ rustinel:
       fields:
         Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         TargetFilename: 'C:\ProgramData\Contoso\config.toml'
+    - reason: Windows kernel cache manager lazy-writer flushing staged pack files
+      fields:
+        Image: 'System'
+        TargetFilename: 'C:\ProgramData\Rustinel\rules\staging\install-4304\extracted\sigma\rule.yml'

@@ -19,7 +19,7 @@ references:
   - https://attack.mitre.org/techniques/T1543/004/
 author: rustinel-rules
 date: 2026-06-04
-modified: 2026-10-08
+modified: 2026-12-31
 tags:
   - attack.persistence
   - attack.t1543.001
@@ -29,10 +29,10 @@ logsource:
   product: macos
 detection:
   selection:
-    TargetFilename|contains:
-      - '/Library/LaunchAgents/'
-      - '/Library/LaunchDaemons/'
-    TargetFilename|endswith: '.plist'
+    # Anchor to actual macOS launchd persistence directories so embedded app
+    # bundle plists unpacked in caches (e.g. Sparkle updates under
+    # ~/Library/Caches/.../*.app/Contents/Library/LaunchAgents/) do not match.
+    TargetFilename|re: '^(/Library/Launch(?:Agents|Daemons)/|/Users/[^/]+/Library/Launch(?:Agents|Daemons)/|(?:/private)?/var/root/Library/Launch(?:Agents|Daemons)/).*\.plist$'
   filter_system_path:
     TargetFilename|startswith: '/System/'
   filter_system_writer:
@@ -82,3 +82,7 @@ rustinel:
       fields:
         Image: "/usr/bin/vim"
         TargetFilename: "/Users/alice/Library/LaunchAgents/README.txt"
+    - reason: "Sparkle updater unpacking an embedded app bundle plist in Library/Caches"
+      fields:
+        Image: "/Applications/ChatGPT.app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate"
+        TargetFilename: "/Users/alice/Library/Caches/com.example.app/org.sparkle-project.Sparkle/Installation/App.app/Contents/Library/LaunchAgents/Helper.plist"

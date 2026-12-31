@@ -11,6 +11,7 @@ references:
   - https://attack.mitre.org/techniques/T1059/
 author: rustinel-rules
 date: 2026-12-22
+modified: 2026-12-31
 tags:
   - attack.execution
   - attack.t1059
@@ -38,7 +39,11 @@ detection:
       - 'C:\Windows\System32\msiexec.exe'
       - 'C:\Windows\SysWOW64\msiexec.exe'
       - 'C:\Windows\System32\TiWorker.exe'
-  condition: selection_dir and selection_ext and not filter_installer
+  filter_ps_policy_probe:
+    # PowerShell creates __PSScriptPolicyTest_<8.3>.ps1 probe files in Temp on
+    # startup to determine AppLocker / WDAC Constrained Language Mode.
+    TargetFilename|re: '(?i)\\(?:AppData\\Local\\Temp|Windows\\Temp)\\__PSScriptPolicyTest_[a-z0-9]{8}\.[a-z0-9]{3}\.ps1$'
+  condition: selection_dir and selection_ext and not 1 of filter_*
 falsepositives:
   - Software updaters, developer builds, and endpoint management agents unpacking
     temporary scripts.
@@ -63,3 +68,7 @@ rustinel:
       fields:
         Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
         TargetFilename: 'C:\Projects\scripts\deploy.ps1'
+    - reason: PowerShell startup AppLocker/WDAC policy probe file in Temp
+      fields:
+        Image: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+        TargetFilename: 'C:\Users\alice\AppData\Local\Temp\__PSScriptPolicyTest_kqavm0bk.asg.ps1'
