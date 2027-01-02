@@ -225,5 +225,6 @@ rules:
           - c9a6526b-fbc4-49b7-99c8-d458401f131d   # TLS Handshake Without Forward Secrecy (Static RSA Key Exchange)
           - b6a56e75-ad0d-4447-8368-91e8269dd78f   # TLS Server Declined Post-Quantum Key Exchange Offered by Client
           - c48516f1-c975-4a79-b0f1-764ef848eeaa   # Outbound TLS Handshake to External LLM or GenAI API Endpoint (Shadow AI Hunting)
+          - b0ab40e0-91a3-4b4c-a84a-f2b735c9c174   # Repeated TLS Handshakes to Distinct Reverse-Tunnel or OAST SNIs (Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

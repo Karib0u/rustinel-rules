@@ -1,0 +1,62 @@
+title: Process Execution From Linux Staging, Temp, or Memfd Path (Hunting Base)
+id: f520562c-0de0-46dd-8548-91c94b6be92e
+status: experimental
+description: >
+  Correlation feeder matching Linux process creation from temporary,
+  world-writable, or memory-backed locations (/tmp, /var/tmp, /dev/shm, memfd:).
+  Pairs with outbound TLS handshake telemetry to correlate staged or fileless
+  execution with immediate encrypted C2 or payload retrieval. Standalone
+  alerting is suppressed by informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1059/
+  - https://attack.mitre.org/techniques/T1620/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.execution
+  - attack.t1059
+  - attack.t1620
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_image:
+    Image|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+      - 'memfd:'
+  selection_exec_path:
+    ExecPath|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+      - 'memfd:'
+  condition: selection_image or selection_exec_path
+falsepositives:
+  - Build systems, self-extracting installers, CI runners, and developer toolchains
+    executing ephemeral binaries or scripts from temporary directories.
+level: informational
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [process_creation]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule verified via offline replay covering /tmp and memfd:
+    process creation positives and /usr/bin/curl negatives.
+  tuning:
+    - surface: selection_image
+      guidance: Exclude approved CI runner or installer subdirectories with an anchored filter selection.
+  negatives:
+    - reason: Standard system binary execution from /usr/bin
+      fields:
+        Image: /usr/bin/curl
+        ExecPath: /usr/bin/curl
+        ProcessId: '4201'
+    - reason: Service binary execution from /usr/sbin
+      fields:
+        Image: /usr/sbin/nginx
+        ExecPath: /usr/sbin/nginx
+        ProcessId: '4202'

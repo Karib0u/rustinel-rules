@@ -147,5 +147,10 @@ rules:
           - c9a6526b-fbc4-49b7-99c8-d458401f131d   # TLS Handshake Without Forward Secrecy (Static RSA Key Exchange)
           - b6a56e75-ad0d-4447-8368-91e8269dd78f   # TLS Server Declined Post-Quantum Key Exchange Offered by Client
           - c48516f1-c975-4a79-b0f1-764ef848eeaa   # Outbound TLS Handshake to External LLM or GenAI API Endpoint (Shadow AI Hunting)
+          - f520562c-0de0-46dd-8548-91c94b6be92e   # Process Execution From Linux Staging, Temp, or Memfd Path (Hunting Base)
+          - 46f86e97-bb72-41d4-b9f3-9cf080ef9dd4   # Staging or Memfd Process Execution Followed by Outbound TLS Handshake (Linux Hunting)
+          - d10f307f-c0ab-4798-87ca-dcf189660bf1   # Outbound RFC1918 SSH Handshake From Linux Process (Hunting Base)
+          - 99a479ea-1fc2-4a2e-9200-5c005dc416e0   # Outbound SSH Lateral Fan-Out Burst to Internal Hosts (Linux Hunting)
+          - b0ab40e0-91a3-4b4c-a84a-f2b735c9c174   # Repeated TLS Handshakes to Distinct Reverse-Tunnel or OAST SNIs (Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

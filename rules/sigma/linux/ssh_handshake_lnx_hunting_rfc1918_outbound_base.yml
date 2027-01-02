@@ -1,0 +1,58 @@
+title: Outbound RFC1918 SSH Handshake From Linux Process (Hunting Base)
+id: d10f307f-c0ab-4798-87ca-dcf189660bf1
+status: experimental
+description: >
+  Correlation feeder matching outbound SSH handshakes initiated by a Linux
+  process toward internal RFC1918 IPv4 destinations. Feeds the SSH lateral
+  fan-out burst correlation rule to surface rapid multi-host internal SSH
+  pivoting, credential spraying, or automated post-compromise spread.
+  Standalone alerting is suppressed by informational severity.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1046/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.discovery
+  - attack.t1021.004
+  - attack.t1046
+logsource:
+  category: ssh_handshake
+  product: linux
+detection:
+  selection:
+    Initiated: true
+    DestinationIp|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+    Image|startswith: '/'
+  condition: selection
+falsepositives:
+  - Routine administrative SSH sessions, Ansible/Fabric orchestration, and
+    internal bastion jump-host traffic.
+level: informational
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Correlation feeder rule exercised through the Linux SSH lateral fan-out
+    offline replay suite.
+  tuning:
+    - surface: selection
+      guidance: Exclude authorized orchestration runners or bastion host images if tuning the feeder directly.
+  negatives:
+    - reason: Outbound SSH handshake to a public internet host
+      fields:
+        Initiated: true
+        Image: /usr/bin/ssh
+        DestinationIp: '198.51.100.42'
+    - reason: Inbound SSH handshake accepted from an internal RFC1918 host
+      fields:
+        Initiated: false
+        Image: /usr/sbin/sshd
+        DestinationIp: '10.0.1.25'

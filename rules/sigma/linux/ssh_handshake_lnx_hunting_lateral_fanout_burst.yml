@@ -1,0 +1,58 @@
+title: Outbound SSH Lateral Fan-Out Burst to Internal Hosts (Linux Hunting)
+id: 99a479ea-1fc2-4a2e-9200-5c005dc416e0
+status: experimental
+description: >
+  Detects a single Linux process executable initiating outbound SSH handshakes
+  to at least three distinct internal RFC1918 destination hosts within five
+  minutes. Inspecting wire-level ssh_handshake telemetry catches SSH lateral
+  movement and credential-reuse sweeps even over non-standard ports or embedded
+  SSH libraries.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1046/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.discovery
+  - attack.t1021.004
+  - attack.t1046
+correlation:
+  type: value_count
+  rules:
+    - d10f307f-c0ab-4798-87ca-dcf189660bf1
+  group-by:
+    - Image
+  timespan: 5m
+  condition:
+    field: DestinationIp
+    gte: 3
+falsepositives:
+  - Configuration-management control nodes (Ansible, Salt, Terraform), fleet
+    patching scripts, and bastion jump hosts initiating parallel SSH sessions.
+level: medium
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Value-count threshold on distinct DestinationIp, Image grouping, and 5m
+    window boundaries verified via offline replay against Rustinel v1.15.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise the distinct-host threshold on admin jump hosts or exclude orchestration binaries on the base rule.
+  negatives:
+    - reason: Repeated SSH connections from one binary to the same internal host
+      fields:
+        Initiated: true
+        Image: /usr/bin/ssh
+        DestinationIp: '10.0.1.10'
+        count: 5
+    - reason: Outbound SSH handshakes to only two distinct internal hosts, below threshold
+      fields:
+        Initiated: true
+        Image: /usr/bin/ssh
+        DestinationIp: '10.0.1.11'
+        count: 2
