@@ -77,6 +77,7 @@ PROMOTED_SIGMA_STATUSES = ("test", "stable")
 SIGMA_GLOB = "sigma/**/*.yml"
 YARA_GLOB = "yara/**/*.yar"
 IOC_GLOB = "ioc/**/*.yml"
+SURICATA_GLOB = "suricata/**/*.rules"
 
 # IOC indicator types, in the order they are emitted. These map 1:1 onto the
 # flat files the Rustinel `[ioc]` config consumes.
@@ -159,6 +160,49 @@ def load_ioc_sets(root: Path | None = None) -> list[Artifact]:
     return artifacts
 
 
+_SURICATA_META_RE = re.compile(r"^#\s*@([a-z_]+)\s*:\s*(.+?)\s*$")
+_SURICATA_MITRE_RE = re.compile(r"\bmitre_technique_id\s+(T\d{4}(?:_\d{3})?)", re.IGNORECASE)
+
+
+def parse_suricata_meta(raw: str) -> dict:
+    """Parse `# @key: value` header comments and inline MITRE metadata from a .rules file."""
+    meta: dict = {}
+    techniques: list[str] = []
+    for line in raw.splitlines():
+        stripped = line.strip()
+        m = _SURICATA_META_RE.match(stripped)
+        if m:
+            key, val = m.group(1).lower(), m.group(2).strip()
+            if key in ("attack", "references", "telemetry", "os"):
+                items = [item.strip() for item in val.split(",") if item.strip()]
+                meta.setdefault(key, []).extend(items)
+            else:
+                meta[key] = val
+            continue
+        if stripped and not stripped.startswith("#"):
+            for tm in _SURICATA_MITRE_RE.finditer(stripped):
+                tid = tm.group(1).upper().replace("_", ".")
+                if tid not in techniques:
+                    techniques.append(tid)
+    if techniques:
+        existing = [str(t).strip().upper() for t in (meta.get("attack") or [])]
+        for tid in techniques:
+            if tid not in existing:
+                existing.append(tid)
+        meta["attack"] = existing
+    return meta
+
+
+def load_suricata_rules(root: Path | None = None) -> list[Artifact]:
+    artifacts: list[Artifact] = []
+    for path in sorted((root or RULES_DIR).glob(SURICATA_GLOB)):
+        raw = path.read_text(encoding="utf-8")
+        meta = parse_suricata_meta(raw)
+        rule_id = str(meta.get("id") or path.stem).strip()
+        artifacts.append(Artifact(rule_id, "suricata", path, meta, raw))
+    return artifacts
+
+
 def load_all_artifacts(root: Path | None = None) -> list[Artifact]:
     """Every canonical artifact under `root` (default: the production rules/ tree).
 
@@ -166,7 +210,12 @@ def load_all_artifacts(root: Path | None = None) -> list[Artifact]:
     merged here: packs resolve against production artifacts only, which is what
     keeps preview and test-only content out of every built pack.
     """
-    return load_sigma_rules(root) + load_yara_rules(root) + load_ioc_sets(root)
+    return (
+        load_sigma_rules(root)
+        + load_yara_rules(root)
+        + load_ioc_sets(root)
+        + load_suricata_rules(root)
+    )
 
 
 def load_preview_artifacts() -> list[Artifact]:
@@ -328,6 +377,14 @@ CHANNEL_MIN_ENGINES: dict[tuple[str, str], tuple[str, str]] = {
         "the create_remote_thread channel arrived in v1.12.0",
     ),
     ("linux", "auth_log"): ("1.12.0", "the auth_log channel arrived in v1.12.0"),
+    ("", "tls_handshake"): ("1.15.0", "TLS handshake inspection arrived in v1.15.0"),
+    ("", "ssh_handshake"): ("1.15.0", "SSH handshake inspection arrived in v1.15.0"),
+    ("linux", "tls_handshake"): ("1.15.0", "Linux TLS handshake inspection arrived in v1.15.0"),
+    ("linux", "ssh_handshake"): ("1.15.0", "Linux SSH handshake inspection arrived in v1.15.0"),
+    ("windows", "tls_handshake"): ("1.15.0", "Windows TLS handshake inspection arrived in v1.15.0"),
+    ("windows", "ssh_handshake"): ("1.15.0", "Windows SSH handshake inspection arrived in v1.15.0"),
+    ("macos", "tls_handshake"): ("1.15.0", "macOS TLS handshake inspection arrived in v1.15.0"),
+    ("macos", "ssh_handshake"): ("1.15.0", "macOS SSH handshake inspection arrived in v1.15.0"),
 }
 
 # `since` describes field availability. The contract's Channel rows can date
@@ -570,6 +627,13 @@ def artifact_min_engine(
         if isinstance(declared, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", declared):
             minimum = max_version(minimum, declared)
             reasons.append(f"declared IOC min_engine: {declared}")
+    elif artifact.kind == "suricata" and isinstance(artifact.meta, dict):
+        minimum = max_version(minimum, "1.15.0")
+        reasons.append("Suricata-lite detection engine arrived in v1.15.0")
+        declared = artifact.meta.get("min_engine")
+        if isinstance(declared, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", declared):
+            minimum = max_version(minimum, declared)
+            reasons.append(f"declared Suricata min_engine: {declared}")
 
     return minimum, reasons
 
@@ -681,7 +745,7 @@ def _get_rule_ids_from_dict(sub_dict: dict | list | None) -> list[str]:
     if isinstance(sub_dict, list):
         return [str(item) for item in sub_dict]
     ids = []
-    for category in ("sigma", "yara", "ioc"):
+    for category in ("sigma", "yara", "ioc", "suricata"):
         for item in sub_dict.get(category) or []:
             ids.append(str(item))
     return ids
@@ -689,7 +753,7 @@ def _get_rule_ids_from_dict(sub_dict: dict | list | None) -> list[str]:
 
 def get_pack_subfolder_rules(pack: dict) -> dict[str, list[str]]:
     """Scan the pack's directories and return a dict of {category: [rule_ids]}."""
-    result = {"sigma": [], "yara": [], "ioc": []}
+    result = {"sigma": [], "yara": [], "ioc": [], "suricata": []}
     pack_path_str = pack.get("__path__")
     if not pack_path_str:
         return result

@@ -1,0 +1,60 @@
+title: Outbound TLS Handshake to External LLM or GenAI API Endpoint (Shadow AI Hunting)
+id: c48516f1-c975-4a79-b0f1-764ef848eeaa
+status: experimental
+description: >
+  Tracks TLS handshakes whose ServerName (SNI) targets external hosted LLM and
+  GenAI API endpoints (OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek,
+  Groq, OpenRouter, Together, Cohere, xAI). Combining ServerName with endpoint
+  Image and User provides shadow-AI governance and detects unexpected servers
+  or scripts exfiltrating data to external AI APIs.
+references:
+  - https://attack.mitre.org/techniques/T1567/002/
+  - https://attack.mitre.org/techniques/T1071/001/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.exfiltration
+  - attack.t1567.002
+  - attack.command-and-control
+  - attack.t1071.001
+logsource:
+  category: tls_handshake
+detection:
+  selection:
+    ServerName:
+      - 'api.openai.com'
+      - 'api.anthropic.com'
+      - 'generativelanguage.googleapis.com'
+      - 'api.mistral.ai'
+      - 'api.deepseek.com'
+      - 'api.groq.com'
+      - 'openrouter.ai'
+      - 'api.together.xyz'
+      - 'api.cohere.ai'
+      - 'api.x.ai'
+  condition: selection
+falsepositives:
+  - Authorized developer IDE assistants, coding agents, or approved AI
+    workloads calling external LLM APIs. Intended for hunting and governance.
+level: informational
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, developer, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against TLS handshake events targeting
+    api.openai.com and api.anthropic.com positives and example.com negatives.
+  tuning:
+    - surface: filter_approved_ai_tools
+      guidance: Exclude approved AI gateway hosts or authorized developer Image/User combinations, and alert on production servers.
+  negatives:
+    - reason: Standard non-AI API endpoint
+      fields:
+        ServerName: api.github.com
+        TlsVersion: TLS 1.3
+    - reason: Regular web browsing
+      fields:
+        ServerName: example.com
+        TlsVersion: TLS 1.3

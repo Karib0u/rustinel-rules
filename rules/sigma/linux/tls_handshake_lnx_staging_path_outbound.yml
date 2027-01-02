@@ -1,0 +1,57 @@
+title: Outbound TLS Handshake From Linux Staging or World-Writable Path
+id: 50d7b177-e709-4338-9b2f-ec5569a66090
+status: experimental
+description: >
+  Detects a Linux process executing from a temporary, world-writable, or
+  memory-backed path (/tmp, /var/tmp, /dev/shm, memfd:) initiating an outbound
+  TLS handshake. Combining kernel-attributed process Image with wire-level TLS
+  metadata (ServerName, Ja4, TlsVersion) surfaces C2 beacons and staged
+  downloaders even when they bypass system browsers or standard ports.
+references:
+  - https://attack.mitre.org/techniques/T1071/001/
+  - https://attack.mitre.org/techniques/T1105/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.t1105
+logsource:
+  category: tls_handshake
+  product: linux
+detection:
+  selection:
+    Initiated: true
+    Image|startswith:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/dev/shm/'
+      - 'memfd:'
+  condition: selection
+falsepositives:
+  - Ephemeral self-updating installers, CI build runners, or Go/Rust binaries
+    executed directly from /tmp during development.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against synthetic Linux TLS handshake events
+    covering /tmp and memfd positives and /usr/bin/curl negatives.
+  tuning:
+    - surface: filter_ci_installers
+      guidance: Exclude approved ephemeral installer paths or CI runner directories by anchored Image prefix.
+  negatives:
+    - reason: Standard system curl making HTTPS request
+      fields:
+        Initiated: true
+        Image: /usr/bin/curl
+        ServerName: example.com
+    - reason: Inbound TLS connection received by /usr/sbin/nginx
+      fields:
+        Initiated: false
+        Image: /usr/sbin/nginx
+        ServerName: app.example.com

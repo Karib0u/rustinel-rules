@@ -1,0 +1,18 @@
+# @id: suricata-ssh-scanners-and-hassh
+# @title: Suricata Offensive SSH Scanners, Bruteforcers, and HASSH Fingerprints
+# @description: Detects known offensive SSH reconnaissance and credential bruteforce banners (Hydra, Medusa, Ncrack, ZGrab, Masscan, Metasploit) and known offensive HASSH client fingerprints.
+# @author: rustinel-rules
+# @date: 2027-01-02
+# @status: experimental
+# @level: high
+# @license: Apache-2.0
+# @min_engine: 1.15.0
+# @telemetry: ssh_handshake
+# @test_status: manual
+# @expected_false_positive_level: low
+# @attack: T1110, T1595, T1021.004
+# @references: https://attack.mitre.org/techniques/T1110/, https://attack.mitre.org/techniques/T1021/004/
+
+alert ssh any any -> any any (msg:"RUSTINEL Offensive SSH Scanner Banner (Hydra/Medusa/Ncrack/ZGrab/Masscan/Metasploit)"; ssh.software; pcre:"/(?:Hydra|Medusa|Ncrack|ZGrab|Masscan|Metasploit)/i"; classtype:attempted-recon; metadata:mitre_technique_id T1595, mitre_tactic_name Reconnaissance; priority:1; sid:980201; rev:1;)
+alert ssh any any -> any any (msg:"RUSTINEL Known Metasploit SSH Scanner HASSH"; ssh.hassh; content:"b12d2871a1189eff20364cf5333619ee"; bsize:32; classtype:attempted-recon; metadata:mitre_technique_id T1110, mitre_tactic_name Credential_Access; priority:1; sid:980202; rev:1;)
+alert ssh any any -> any any (msg:"RUSTINEL Vulnerable Legacy libssh Client or Server Banner"; ssh.software; pcre:"/^libssh-0\.[678]\./i"; classtype:attempted-admin; metadata:mitre_technique_id T1021_004, mitre_tactic_name Lateral_Movement; priority:2; sid:980203; rev:1;)

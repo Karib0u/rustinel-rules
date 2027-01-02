@@ -1,0 +1,67 @@
+title: Non-SSH Windows Binary Initiating Outbound SSH Handshake
+id: 65b94405-e583-435d-b9ee-9b2058b02410
+status: experimental
+description: >
+  Detects a Windows executable other than a standard SSH client initiating an
+  outbound SSH handshake. Catches embedded SSH clients used for reverse-SSH C2
+  tunneling, lateral movement, or automated credential testing via Python, Go,
+  or custom binaries.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1572/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.t1021.004
+  - attack.command-and-control
+  - attack.t1572
+logsource:
+  category: ssh_handshake
+  product: windows
+detection:
+  selection:
+    Initiated: true
+    Image|contains: '\'
+  filter_ssh_clients:
+    Image|endswith:
+      - '\ssh.exe'
+      - '\scp.exe'
+      - '\sftp.exe'
+      - '\putty.exe'
+      - '\plink.exe'
+      - '\pscp.exe'
+      - '\psftp.exe'
+      - '\winscp.exe'
+      - '\git.exe'
+      - '\code.exe'
+      - '\MobaXterm.exe'
+      - '\termius.exe'
+  condition: selection and not filter_ssh_clients
+falsepositives:
+  - Developer IDEs, FileZilla/SFTP clients, or authorized automation scripts
+    using embedded SSH libraries.
+level: medium
+rustinel:
+  min_engine: "1.15.0"
+  roles: [workstation, server, developer]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Windows PktMon SSH handshake events
+    covering embedded Python/Go binaries and OpenSSH ssh.exe negatives.
+  tuning:
+    - surface: filter_ssh_clients
+      guidance: Add executable paths of approved GUI SFTP clients and automation tools used in your fleet.
+  negatives:
+    - reason: Built-in Windows OpenSSH client
+      fields:
+        Initiated: true
+        Image: C:\Windows\System32\OpenSSH\ssh.exe
+        SshClientSoftware: OpenSSH_for_Windows_9.5p1
+    - reason: Inbound Windows sshd-session
+      fields:
+        Initiated: false
+        Image: C:\Program Files\OpenSSH\sshd-session.exe
+        SshServerSoftware: OpenSSH_for_Windows_9.5p1

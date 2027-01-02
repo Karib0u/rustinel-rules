@@ -1,0 +1,57 @@
+title: Repeated TLS Handshakes to Distinct Reverse-Tunnel or OAST SNIs (Hunting)
+id: b0ab40e0-91a3-4b4c-a84a-f2b735c9c174
+status: experimental
+description: >
+  Detects a single source IP initiating TLS handshakes to at least three
+  distinct reverse-tunnel, OAST interaction, or webhook exfiltration ServerName
+  (SNI) values within five minutes. Automated offensive frameworks, vulnerability
+  scanners, and staged exfiltration loops frequently rotate ephemeral tunnel
+  subdomains or emit unique OAST callback hostnames per payload.
+references:
+  - https://attack.mitre.org/techniques/T1572/
+  - https://attack.mitre.org/techniques/T1567/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1572
+  - attack.exfiltration
+  - attack.t1567
+correlation:
+  type: value_count
+  rules:
+    - 162bb38d-7571-4e49-8b54-ba9cad4b5f12
+  group-by:
+    - SourceIp
+  timespan: 5m
+  condition:
+    field: ServerName
+    gte: 3
+falsepositives:
+  - Authorized application-security testing hosts running Burp Collaborator or
+    Interactsh sweeps, or developer environments spinning up multiple ngrok or
+    trycloudflare tunnels in rapid succession.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, developer, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Value-count threshold on distinct ServerName, SourceIp grouping, and 5m
+    window expiry verified via offline replay against Rustinel v1.15.0.
+  tuning:
+    - surface: condition.gte
+      guidance: Raise the distinct-SNI threshold or exclude authorized AppSec testing hosts by SourceIp.
+  negatives:
+    - reason: Repeated TLS handshakes to the same single ngrok tunnel endpoint
+      fields:
+        SourceIp: '10.0.2.15'
+        ServerName: dev-preview.ngrok-free.app
+        count: 10
+    - reason: Handshakes to only two distinct OAST subdomains, below threshold
+      fields:
+        SourceIp: '10.0.2.15'
+        ServerName: probe1.oastify.com
+        count: 2

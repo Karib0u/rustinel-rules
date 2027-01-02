@@ -1,0 +1,54 @@
+title: Disallowed Weak TLS Cipher Suite Negotiated
+id: 8819ee22-48b0-45b2-874e-21193d7cc5c1
+status: experimental
+description: >
+  Detects a TLS handshake negotiating a disallowed weak cipher suite using RC4,
+  3DES, single DES, NULL encryption, EXPORT-grade keys, IDEA, RC2, or MD5 MAC.
+  Does not flag safe-prime DHE cipher suites using AES-GCM or AES-CBC.
+references:
+  - https://csrc.nist.gov/projects/crypto-transitions/timelines
+  - https://attack.mitre.org/techniques/T1573/002/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1573.002
+logsource:
+  category: tls_handshake
+detection:
+  selection:
+    TlsCipher|contains:
+      - 'RC4'
+      - '3DES'
+      - 'DES_CBC'
+      - 'DES40'
+      - 'NULL'
+      - 'EXPORT'
+      - 'IDEA'
+      - 'RC2'
+      - '_MD5'
+  condition: selection
+falsepositives:
+  - Unmaintained legacy devices or old Java/OpenSSL clients negotiating 3DES or RC4.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, developer, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel netinspect TLS captures with
+    RC4/3DES/NULL positives and AES-GCM/DHE-AES negatives.
+  tuning:
+    - surface: filter_legacy_endpoints
+      guidance: Exclude documented legacy ServerName or DestinationIp hosts tracked in remediation tickets.
+  negatives:
+    - reason: Modern TLS 1.3 AES-GCM suite
+      fields:
+        TlsVersion: TLS 1.3
+        TlsCipher: TLS_AES_256_GCM_SHA384
+    - reason: Acceptable safe-prime DHE AES-GCM suite
+      fields:
+        TlsVersion: TLS 1.2
+        TlsCipher: TLS_DHE_RSA_WITH_AES_256_GCM_SHA384

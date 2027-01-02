@@ -1,0 +1,61 @@
+title: Staging or Memfd Process Execution Followed by Outbound TLS Handshake (Linux Hunting)
+id: 46f86e97-bb72-41d4-b9f3-9cf080ef9dd4
+status: experimental
+description: >
+  Correlates a Linux process launched from a temporary, world-writable, or
+  memory-backed path (/tmp, /var/tmp, /dev/shm, memfd:) that initiates an
+  outbound TLS handshake from the same ProcessId within 60 seconds. Combining
+  process_creation and wire-level tls_handshake telemetry provides high-precision
+  detection of staged downloaders, fileless implants, and immediate C2 beaconing.
+references:
+  - https://attack.mitre.org/techniques/T1071/001/
+  - https://attack.mitre.org/techniques/T1105/
+  - https://attack.mitre.org/techniques/T1620/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.execution
+  - attack.command-and-control
+  - attack.t1059
+  - attack.t1071.001
+  - attack.t1105
+  - attack.t1620
+correlation:
+  type: temporal_ordered
+  rules:
+    - f520562c-0de0-46dd-8548-91c94b6be92e
+    - 50d7b177-e709-4338-9b2f-ec5569a66090
+  group-by:
+    - ProcessId
+  timespan: 60s
+  condition:
+    gte: 2
+falsepositives:
+  - Ephemeral self-updating installers or CI build agents launched from /tmp that
+    immediately download packages over HTTPS.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [process_creation, tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Cross-telemetry process_creation and tls_handshake temporal_ordered
+    correlation grouped by ProcessId verified via offline replay against
+    Rustinel v1.15.0.
+  tuning:
+    - surface: timespan
+      guidance: Shorten to 30s on noisy CI hosts or exclude approved installer paths on the referenced rules.
+  negatives:
+    - reason: Staging process executes without making any outbound TLS handshake
+      fields:
+        Image: /tmp/local_helper
+        ExecPath: /tmp/local_helper
+        ProcessId: '5100'
+    - reason: Standard system curl binary making an outbound HTTPS connection
+      fields:
+        Image: /usr/bin/curl
+        Initiated: true
+        ServerName: example.com
+        ProcessId: '5101'

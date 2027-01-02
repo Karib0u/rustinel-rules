@@ -1,0 +1,57 @@
+title: Outbound TLS Handshake From Windows Staging or Temp Directory
+id: 2e840f40-89d2-46d1-b584-9e683246cb1d
+status: experimental
+description: >
+  Detects a Windows executable running from common attacker staging directories
+  (\Users\Public\, \Windows\Temp\, \PerfLogs\, or \AppData\Local\Temp\)
+  initiating an outbound TLS handshake. Correlating the process Image with
+  ServerName and JA4 highlights malware loaders and C2 implants operating out
+  of user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1071/001/
+  - https://attack.mitre.org/techniques/T1105/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1071.001
+  - attack.t1105
+logsource:
+  category: tls_handshake
+  product: windows
+detection:
+  selection:
+    Initiated: true
+    Image|contains:
+      - '\Users\Public\'
+      - '\Windows\Temp\'
+      - '\PerfLogs\'
+      - '\AppData\Local\Temp\'
+  condition: selection
+falsepositives:
+  - Legitimate software installers and self-extracting updaters unpacking
+    temporary helpers into \AppData\Local\Temp\.
+level: medium
+rustinel:
+  min_engine: "1.15.0"
+  roles: [workstation, server, developer]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Windows PktMon TLS handshake events
+    covering \Users\Public\ positives and System32\curl.exe negatives.
+  tuning:
+    - surface: filter_installers
+      guidance: Exclude known signed updater paths or benign vendor ServerName destinations.
+  negatives:
+    - reason: Native Windows curl from System32
+      fields:
+        Initiated: true
+        Image: C:\Windows\System32\curl.exe
+        ServerName: example.com
+    - reason: Microsoft Edge from Program Files
+      fields:
+        Initiated: true
+        Image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+        ServerName: www.microsoft.com

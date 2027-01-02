@@ -1,0 +1,66 @@
+title: Non-SSH Linux Binary Initiating Outbound SSH Handshake
+id: 21331bc5-561b-4c26-8a00-516fb61fcc47
+status: experimental
+description: >
+  Detects a Linux process that is not a standard SSH client binary initiating
+  an outbound SSH handshake. Adversaries embed SSH libraries (Go x/crypto/ssh,
+  Python Paramiko, libssh2, Sliver, reverse-SSH tunnels) inside custom implants
+  or scripts for stealthy lateral movement and C2 tunneling without invoking
+  /usr/bin/ssh.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1572/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.t1021.004
+  - attack.command-and-control
+  - attack.t1572
+logsource:
+  category: ssh_handshake
+  product: linux
+detection:
+  selection:
+    Initiated: true
+    Image|startswith: '/'
+  filter_ssh_clients:
+    Image|endswith:
+      - '/ssh'
+      - '/scp'
+      - '/sftp'
+      - '/ssh-keyscan'
+      - '/rsync'
+      - '/git'
+      - '/git-remote-ssh'
+      - '/dbclient'
+      - '/autossh'
+      - '/mosh-client'
+  condition: selection and not filter_ssh_clients
+falsepositives:
+  - Legitimate automation tools using embedded SSH libraries (Ansible/Paramiko,
+    Terraform, VS Code Remote, JetBrains Gateway, Go/Rust deployment tools).
+level: medium
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: medium
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Linux eBPF SSH handshake events
+    covering embedded Python/Go SSH positives and /usr/bin/ssh negatives.
+  tuning:
+    - surface: filter_ssh_clients
+      guidance: Add full anchored paths of authorized deployment/orchestration tools using embedded SSH libraries.
+  negatives:
+    - reason: Standard OpenSSH client binary
+      fields:
+        Initiated: true
+        Image: /usr/bin/ssh
+        SshClientSoftware: OpenSSH_9.9p1
+    - reason: Inbound SSH daemon accepting a connection
+      fields:
+        Initiated: false
+        Image: /usr/lib/openssh/sshd-session
+        SshServerSoftware: OpenSSH_9.9p1
