@@ -1,0 +1,71 @@
+title: Non-Browser Linux Process Connecting via TLS SNI to Public DoH Resolver
+id: ec22b8de-a7c3-4465-a20e-a9e2ce26afff
+status: experimental
+description: >
+  Detects a non-browser Linux process establishing a TLS handshake directly to
+  a well-known public DNS-over-HTTPS (DoH) resolver via ServerName (SNI).
+  Catches covert DoH C2 and DNS-bypass tooling even when the malware connects
+  directly to a hardcoded bootstrap IP (such as 1.1.1.1 or 8.8.8.8) without
+  issuing any port-53 DNS query.
+references:
+  - https://attack.mitre.org/techniques/T1572/
+  - https://attack.mitre.org/techniques/T1071/004/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1572
+  - attack.t1071.004
+logsource:
+  category: tls_handshake
+  product: linux
+detection:
+  selection:
+    Initiated: true
+    Image|startswith: '/'
+    ServerName:
+      - 'dns.google'
+      - 'cloudflare-dns.com'
+      - 'mozilla.cloudflare-dns.com'
+      - 'dns.quad9.net'
+      - 'doh.opendns.com'
+      - 'dns.nextdns.io'
+      - 'dns.adguard-dns.com'
+  filter_browsers:
+    Image|endswith:
+      - '/firefox'
+      - '/chrome'
+      - '/google-chrome'
+      - '/chromium'
+      - '/chromium-browser'
+      - '/brave'
+      - '/brave-browser'
+      - '/systemd-resolved'
+  condition: selection and not filter_browsers
+falsepositives:
+  - Authorized local DoH forwarders (cloudflared, dnscrypt-proxy) or
+    developer utilities configured to query public DoH resolvers.
+level: medium
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Linux TLS handshake events covering
+    curl -> dns.google positive and firefox/example.com negatives.
+  tuning:
+    - surface: filter_browsers
+      guidance: Add full anchored paths of authorized DoH stub resolvers deployed on Linux hosts.
+  negatives:
+    - reason: Firefox using Mozilla DoH endpoint
+      fields:
+        Initiated: true
+        Image: /usr/lib/firefox/firefox
+        ServerName: mozilla.cloudflare-dns.com
+    - reason: Curl reaching regular website
+      fields:
+        Initiated: true
+        Image: /usr/bin/curl
+        ServerName: example.com

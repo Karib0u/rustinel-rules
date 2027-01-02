@@ -1,0 +1,53 @@
+title: SSH Handshake Over Common Web or DNS Port (Protocol-Port Mismatch)
+id: 9def8d47-103b-49ac-a6dc-c2a1b12d1f65
+status: experimental
+description: >
+  Detects an SSH protocol handshake carried over port 80, 443, 53, 8080, or
+  8443. Attackers routinely run SSH listeners on HTTPS/HTTP/DNS ports to bypass
+  egress firewalls and establish persistent reverse-SSH C2 tunnels.
+references:
+  - https://attack.mitre.org/techniques/T1572/
+  - https://attack.mitre.org/techniques/T1021/004/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1572
+  - attack.lateral-movement
+  - attack.t1021.004
+logsource:
+  category: ssh_handshake
+detection:
+  selection:
+    DestinationPort:
+      - '53'
+      - '80'
+      - '443'
+      - '8080'
+      - '8443'
+  condition: selection
+falsepositives:
+  - Git-over-SSH on port 443 (ssh.github.com:443) or corporate bastion hosts
+    intentionally exposing SSH over port 443.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, developer, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against SSH handshake fixtures on port 443/80
+    positives and standard port 22 negatives.
+  tuning:
+    - surface: filter_git_ssh_443
+      guidance: Exclude documented Git-over-SSH 443 DestinationIp ranges or corporate bastion IPs.
+  negatives:
+    - reason: Standard SSH connection on port 22
+      fields:
+        DestinationPort: '22'
+        SshKex: mlkem768x25519-sha256
+    - reason: Alternate admin SSH port 2222
+      fields:
+        DestinationPort: '2222'
+        SshKex: curve25519-sha256

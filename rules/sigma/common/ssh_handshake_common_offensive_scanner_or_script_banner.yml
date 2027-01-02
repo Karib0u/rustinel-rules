@@ -1,0 +1,62 @@
+title: Offensive Scanner, Bruteforcer, or Automation Library SSH Client Banner
+id: 622ecdc7-2d27-4809-b63d-1dd5f1c4e294
+status: experimental
+description: >
+  Detects SSH client software banners associated with offensive scanners,
+  credential bruteforcers, internet-wide reconnaissance tools (Hydra, Medusa,
+  Ncrack, Metasploit, ZGrab, Masscan, Censys, Shodan), or raw library clients
+  commonly used in automated SSH spraying and exploitation.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://attack.mitre.org/techniques/T1595/
+  - https://attack.mitre.org/techniques/T1021/004/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.credential-access
+  - attack.t1110
+  - attack.reconnaissance
+  - attack.t1595
+  - attack.lateral-movement
+  - attack.t1021.004
+logsource:
+  category: ssh_handshake
+detection:
+  selection:
+    SshClientSoftware|contains:
+      - 'Hydra'
+      - 'Medusa'
+      - 'Ncrack'
+      - 'Metasploit'
+      - 'ZGrab'
+      - 'Masscan'
+      - 'Censys'
+      - 'Shodan'
+      - 'libssh-0.6'
+      - 'libssh-0.7'
+      - 'libssh-0.8'
+      - 'RUBY'
+  condition: selection
+falsepositives:
+  - Authorized vulnerability scanners or internal security assessments probing
+    SSH services.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, developer, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against SSH handshake fixtures covering
+    ZGrab/Hydra/Metasploit banners and OpenSSH negatives.
+  tuning:
+    - surface: filter_authorized_scanners
+      guidance: Exclude SourceIp addresses of authorized internal vulnerability scanners.
+  negatives:
+    - reason: Standard OpenSSH client banner
+      fields:
+        SshClientSoftware: OpenSSH_9.9p1 Ubuntu-3
+    - reason: Standard PuTTY client banner
+      fields:
+        SshClientSoftware: PuTTY_Release_0.81

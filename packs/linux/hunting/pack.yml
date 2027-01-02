@@ -46,6 +46,7 @@ attack_coverage:
   - T1078
   - T1082
   - T1090
+  - T1090.003
   - T1095
   - T1098
   - T1098.004
@@ -86,11 +87,13 @@ attack_coverage:
   - T1562.012
   - T1565.001
   - T1567
+  - T1567.002
   - T1568
   - T1572
   - T1573.002
   - T1574.006
   - T1580
+  - T1595
   - T1610
   - T1611
   - T1620
@@ -131,5 +134,18 @@ rules:
           - 8c7c18e9-6f36-4a50-bec5-3183d7a956ad   # Disallowed Legacy SSH Cryptographic Algorithms Negotiated
           - 548b8e4c-14b0-4ae1-8518-77d683e3bb84   # SSH Handshake Without Post-Quantum Key Exchange (PQC Inventory)
           - 912b31d8-92fc-4104-80b0-c29427c39eb7   # Non-Browser Linux Process Presenting Chromium TLS JA4 Fingerprint
+          - 50d7b177-e709-4338-9b2f-ec5569a66090   # Outbound TLS Handshake From Linux Staging or World-Writable Path
+          - 21331bc5-561b-4c26-8a00-516fb61fcc47   # Non-SSH Linux Binary Initiating Outbound SSH Handshake
+          - 035ac315-369d-4735-9b7c-bd6527568f41   # Rogue Inbound SSH Server Handshake From Non-SSHD Linux Binary
+          - ec22b8de-a7c3-4465-a20e-a9e2ce26afff   # Non-Browser Linux Process Connecting via TLS SNI to Public DoH Resolver
+          - 9def8d47-103b-49ac-a6dc-c2a1b12d1f65   # SSH Handshake Over Common Web or DNS Port (Protocol-Port Mismatch)
+          - a7768d8a-136d-45bd-9698-85ee0f8f0c22   # TLS Handshake Over Plaintext or Uncommon C2/Tor Port
+          - 93486ea2-16f0-4f1b-8c08-20105a5b0c7e   # Outbound TLS Handshake Without Server Name Indication (Direct-IP TLS)
+          - 162bb38d-7571-4e49-8b54-ba9cad4b5f12   # TLS SNI to Reverse Tunnel, OAST, or Webhook Exfiltration Service
+          - e41178a7-92fd-4816-a054-d5fcbb4c2dd8   # Known C2 or Offensive Framework Default TLS Server Certificate (TLS 1.2 and Older)
+          - 622ecdc7-2d27-4809-b63d-1dd5f1c4e294   # Offensive Scanner, Bruteforcer, or Automation Library SSH Client Banner
+          - c9a6526b-fbc4-49b7-99c8-d458401f131d   # TLS Handshake Without Forward Secrecy (Static RSA Key Exchange)
+          - b6a56e75-ad0d-4447-8368-91e8269dd78f   # TLS Server Declined Post-Quantum Key Exchange Offered by Client
+          - c48516f1-c975-4a79-b0f1-764ef848eeaa   # Outbound TLS Handshake to External LLM or GenAI API Endpoint (Shadow AI Hunting)
         ioc:
           - ioc-lolrmm-relay-domains

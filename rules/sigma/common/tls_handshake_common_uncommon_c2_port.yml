@@ -1,0 +1,56 @@
+title: TLS Handshake Over Plaintext or Uncommon C2/Tor Port
+id: a7768d8a-136d-45bd-9698-85ee0f8f0c22
+status: experimental
+description: >
+  Detects a TLS handshake negotiated over ports normally reserved for plaintext
+  or non-TLS protocols (22, 53, 80) or commonly associated with C2 frameworks
+  and Tor relays (1337, 4444, 9001, 9050, 31337). Port-protocol mismatch is a
+  strong indicator of covert encrypted C2 or firewall evasion.
+references:
+  - https://attack.mitre.org/techniques/T1573/002/
+  - https://attack.mitre.org/techniques/T1090/003/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1573.002
+  - attack.t1090.003
+logsource:
+  category: tls_handshake
+detection:
+  selection:
+    DestinationPort:
+      - '22'
+      - '53'
+      - '80'
+      - '1337'
+      - '4444'
+      - '9001'
+      - '9050'
+      - '31337'
+  condition: selection
+falsepositives:
+  - Rare misconfigured internal web services serving HTTPS on port 80 or
+    authorized Tor research hosts using port 9001.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, developer, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against TLS handshake fixtures on port 80/4444
+    positives and standard port 443/8443 negatives.
+  tuning:
+    - surface: filter_internal_services
+      guidance: Exclude documented internal DestinationIp and DestinationPort pairs serving non-standard TLS.
+  negatives:
+    - reason: Standard HTTPS connection on port 443
+      fields:
+        DestinationPort: '443'
+        TlsVersion: TLS 1.3
+    - reason: Standard alternate HTTPS port 8443
+      fields:
+        DestinationPort: '8443'
+        TlsVersion: TLS 1.3

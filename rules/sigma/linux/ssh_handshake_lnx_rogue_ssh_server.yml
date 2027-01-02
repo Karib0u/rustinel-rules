@@ -1,0 +1,61 @@
+title: Rogue Inbound SSH Server Handshake From Non-SSHD Linux Binary
+id: 035ac315-369d-4735-9b7c-bd6527568f41
+status: experimental
+description: >
+  Detects an inbound SSH handshake (Initiated: false) handled by a Linux
+  executable other than OpenSSH's sshd or sshd-session (or Dropbear). Malware
+  implants, userland SSH backdoors, and red-team pivot tools frequently embed
+  an SSH server inside an arbitrary binary to provide persistent interactive
+  access without modifying system sshd configuration.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1572/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.t1021.004
+  - attack.command-and-control
+  - attack.t1572
+logsource:
+  category: ssh_handshake
+  product: linux
+detection:
+  selection:
+    Initiated: false
+    Image|startswith: '/'
+  filter_legit_daemons:
+    Image|endswith:
+      - '/sshd'
+      - '/sshd-session'
+      - '/dropbear'
+      - '/gitea'
+      - '/gitlab-sshd'
+  condition: selection and not filter_legit_daemons
+falsepositives:
+  - Authorized custom SSH servers such as Teleport, HashiCorp Boundary,
+    Tailscale SSH, or embedded Git/SFTP appliances.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Linux eBPF SSH handshake events
+    covering rogue /tmp/backdoor positives and /usr/lib/openssh/sshd-session negatives.
+  tuning:
+    - surface: filter_legit_daemons
+      guidance: Add full anchored paths of authorized SSH daemons such as /usr/sbin/tailscaled or /usr/local/bin/teleport.
+  negatives:
+    - reason: Standard OpenSSH sshd-session handling inbound connection
+      fields:
+        Initiated: false
+        Image: /usr/lib/openssh/sshd-session
+        SshServerSoftware: OpenSSH_9.9p1
+    - reason: Outbound SSH client connection
+      fields:
+        Initiated: true
+        Image: /usr/bin/python3
+        SshClientSoftware: paramiko_3.4.0
