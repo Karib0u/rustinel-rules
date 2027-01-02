@@ -95,6 +95,11 @@
               "type": "array",
               "items": { "type": "string" },
               "uniqueItems": true
+            },
+            "suricata": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
             }
           }
         },
@@ -117,6 +122,11 @@
               "type": "array",
               "items": { "type": "string" },
               "uniqueItems": true
+            },
+            "suricata": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
             }
           }
         },
@@ -136,6 +146,11 @@
               "uniqueItems": true
             },
             "ioc": {
+              "type": "array",
+              "items": { "type": "string" },
+              "uniqueItems": true
+            },
+            "suricata": {
               "type": "array",
               "items": { "type": "string" },
               "uniqueItems": true

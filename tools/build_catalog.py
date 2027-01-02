@@ -154,6 +154,25 @@ def rule_record(
         os_name = product or "windows"
         source_lang = "yara"
 
+    elif art.kind == "suricata":
+        meta = art.meta
+        title = str(meta.get("title") or "").strip() or humanize_from_id(art.id)
+        description = " ".join(str(meta.get("description") or "").split())
+        level = str(meta.get("level") or "").strip().lower() or None
+        status = str(meta.get("status") or "").strip().lower() or None
+        os_list = as_list(meta.get("os")) or ["common"]
+        product = os_list[0].lower()
+        category = "suricata"
+        references = as_list(meta.get("references"))
+        falsepositives = []
+        author = str(meta.get("author") or "").strip() or None
+        date = str(meta.get("date") or "").strip() or None
+        telemetry = as_list(meta.get("telemetry") or ["tls_handshake"])
+        efp = str(meta.get("expected_false_positive_level") or "").strip().lower() or None
+        tuning = []
+        os_name = product
+        source_lang = "suricata"
+
     else:  # ioc
         meta = art.meta
         title = (meta.get("title") or meta.get("name") or "").strip() or humanize_from_id(art.id)
@@ -298,7 +317,7 @@ def build_catalog(version: str) -> dict:
             }
         )
 
-    by_kind = {"sigma": 0, "yara": 0, "ioc": 0}
+    by_kind = {"sigma": 0, "yara": 0, "ioc": 0, "suricata": 0}
     for r in rules:
         by_kind[r["kind"]] = by_kind.get(r["kind"], 0) + 1
 
@@ -313,6 +332,7 @@ def build_catalog(version: str) -> dict:
             "sigma": by_kind["sigma"],
             "yara": by_kind["yara"],
             "ioc": by_kind["ioc"],
+            "suricata": by_kind["suricata"],
             "packs": len(pack_entries),
             "techniques": len(techniques),
         },
@@ -340,8 +360,8 @@ def main() -> int:
     c = catalog["counts"]
     print(
         f"[catalog] wrote {out_path.relative_to(lib.REPO_ROOT)}: "
-        f"{c['rules']} rules ({c['sigma']} sigma / {c['yara']} yara / {c['ioc']} ioc), "
-        f"{c['techniques']} techniques, {c['packs']} packs"
+        f"{c['rules']} rules ({c['sigma']} sigma / {c['yara']} yara / {c['ioc']} ioc / "
+        f"{c['suricata']} suricata), {c['techniques']} techniques, {c['packs']} packs"
     )
     return 0
 

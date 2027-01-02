@@ -1,0 +1,22 @@
+# @id: suricata-tls-c2-certs-and-tunnels
+# @title: Suricata TLS C2 Certificates, Reverse Tunnels, and OAST SNI
+# @description: Detects default Cobalt Strike, Metasploit, and Havoc/Sliver TLS 1.2 certificates (including raw DER patterns via tls.certs), reverse tunnel relays (trycloudflare, ngrok), and OAST domains (Interactsh, Burp Collaborator) directly at the wire TLS handshake layer.
+# @author: rustinel-rules
+# @date: 2027-01-02
+# @status: experimental
+# @level: high
+# @license: Apache-2.0
+# @min_engine: 1.15.0
+# @telemetry: tls_handshake
+# @test_status: manual
+# @expected_false_positive_level: low
+# @attack: T1573.002, T1572, T1071.001
+# @references: https://attack.mitre.org/techniques/T1573/002/, https://attack.mitre.org/techniques/T1572/
+
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL TLS SNI Cloudflare Quick Tunnel (trycloudflare.com)"; tls.sni; dotprefix; content:".trycloudflare.com"; nocase; endswith; classtype:trojan-activity; metadata:mitre_technique_id T1572, mitre_tactic_name Command_And_Control; priority:1; sid:980001; rev:1;)
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL TLS SNI ngrok Reverse Tunnel"; tls.sni; dotprefix; content:".ngrok"; nocase; pcre:"/\.ngrok(?:-free)?\.(?:app|dev|io)$/i"; classtype:trojan-activity; metadata:mitre_technique_id T1572, mitre_tactic_name Command_And_Control; priority:1; sid:980002; rev:1;)
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL TLS SNI Interactsh or Burp Collaborator OAST"; tls.sni; pcre:"/(?:\.oastify\.com|\.interact\.sh|\.burpcollaborator\.net|\.oast\.(?:pro|live|site|online|fun|me))$/i"; classtype:trojan-activity; metadata:mitre_technique_id T1572, mitre_tactic_name Command_And_Control; priority:1; sid:980003; rev:1;)
+alert tls any any -> any any (msg:"RUSTINEL Cobalt Strike Default TLS Certificate Subject"; tls.cert_subject; content:"Major Cobalt Strike"; nocase; classtype:trojan-activity; metadata:mitre_technique_id T1573_002, mitre_tactic_name Command_And_Control; priority:1; sid:980004; rev:1;)
+alert tls any any -> any any (msg:"RUSTINEL Metasploit Default Self-Signed TLS Certificate"; tls.cert_issuer; content:"MetasploitSelfSignedCA"; nocase; classtype:trojan-activity; metadata:mitre_technique_id T1573_002, mitre_tactic_name Command_And_Control; priority:1; sid:980005; rev:1;)
+alert tls any any -> any any (msg:"RUSTINEL AsyncRAT Default TLS Certificate DER Marker"; tls.certs; content:"AsyncRAT Server"; classtype:trojan-activity; metadata:mitre_technique_id T1573_002, mitre_tactic_name Command_And_Control; priority:1; sid:980006; rev:1;)
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL Known Sliver/Go Default TLS JA3 Fingerprint"; ja3.hash; content:"e7d705a3286e19ea42f587b344ee6865"; bsize:32; classtype:trojan-activity; metadata:mitre_technique_id T1071_001, mitre_tactic_name Command_And_Control; priority:1; sid:980007; rev:1;)

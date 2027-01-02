@@ -522,6 +522,100 @@ def check_yara_rule(art, rep: Report, compile_yara=None):
             rep.error(art.rel_path, "YARA rule has no 'condition:' section")
 
 
+SURICATA_SUPPORTED_PROTOCOLS = {"tls", "ssh", "http", "dns", "tcp", "udp", "ip"}
+_SURICATA_SID_RE = re.compile(r"\bsid\s*:\s*(\d+)\s*;")
+_SURICATA_MSG_RE = re.compile(r'\bmsg\s*:\s*"[^"]+"\s*;')
+
+
+def check_suricata_rule(
+    art, rep: Report, seen_sids: dict[int, str], rustinel_bin: str | None = None
+):
+    """Validate a Suricata `.rules` artifact: metadata, syntax, unique SIDs,
+    ATT&CK references, and optional live `rustinel suricata doctor` check."""
+    where = art.rel_path
+    meta = art.meta
+    if not art.id:
+        rep.error(where, "Suricata artifact missing `# @id:` metadata")
+    if not meta.get("title"):
+        rep.error(where, "Suricata artifact missing `# @title:` metadata")
+    if not meta.get("description"):
+        rep.error(where, "Suricata artifact missing `# @description:` metadata")
+    for technique in lib.artifact_attack_techniques(art):
+        _check_attack_id(technique, "technique", where, rep)
+    if art.path.is_relative_to(lib.RULES_DIR / "suricata"):
+        check_references(meta.get("references"), where, rep)
+
+    active_rules = 0
+    for lineno, raw_line in enumerate(art.raw.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        active_rules += 1
+        if "(" not in line or not line.endswith(")"):
+            rep.error(where, f"line {lineno}: Suricata rule must have balanced '(...)' options")
+            continue
+        header, _, body = line[:-1].partition("(")
+        tokens = header.split()
+        if len(tokens) < 7 or tokens[0].lower() != "alert":
+            rep.error(
+                where, f"line {lineno}: expected `alert <proto> <src> <sport> -> <dst> <dport>`"
+            )
+            continue
+        proto = tokens[1].lower()
+        if proto not in SURICATA_SUPPORTED_PROTOCOLS:
+            rep.error(
+                where,
+                f"line {lineno}: protocol '{proto}' is not supported by Rustinel Suricata-lite",
+            )
+        if tokens[4] not in ("->", "<>"):
+            rep.error(where, f"line {lineno}: invalid Suricata direction '{tokens[4]}'")
+        if not _SURICATA_MSG_RE.search(body):
+            rep.error(where, f'line {lineno}: Suricata rule missing `msg:"..."`')
+        sid_match = _SURICATA_SID_RE.search(body)
+        if not sid_match:
+            rep.error(where, f"line {lineno}: Suricata rule missing numeric `sid:`")
+        else:
+            sid = int(sid_match.group(1))
+            if sid in seen_sids:
+                rep.error(
+                    where, f"line {lineno}: duplicate Suricata sid {sid} (also in {seen_sids[sid]})"
+                )
+            else:
+                seen_sids[sid] = f"{where}:{lineno}"
+
+    if active_rules == 0:
+        rep.error(where, "Suricata file contains no active `alert` rules")
+
+    if rustinel_bin:
+        proc = subprocess.run(
+            [rustinel_bin, "suricata", "doctor", "--rules", str(art.path), "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        try:
+            doctor = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            rep.error(where, f"rustinel suricata doctor failed: {proc.stderr.strip()}")
+            return
+        if doctor.get("parse_errors", 0) > 0:
+            rep.error(
+                where, f"rustinel suricata doctor reported {doctor['parse_errors']} parse errors"
+            )
+        skipped = (
+            doctor.get("skipped_protocol", 0)
+            + doctor.get("skipped_keyword", 0)
+            + doctor.get("skipped_pcre", 0)
+            + doctor.get("skipped_non_alert", 0)
+        )
+        if skipped > 0:
+            rep.error(
+                where,
+                f"rustinel suricata doctor skipped {skipped} rule(s) "
+                f"(blocking: {doctor.get('top_blocking_keywords')})",
+            )
+
+
 @lru_cache(maxsize=1)
 def load_ioc_warninglists() -> tuple[
     tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...], tuple[str, ...]
@@ -776,7 +870,7 @@ def check_packs(packs, artifacts, rep: Report, preview_by_id=None):
             for key in ("has", "includes", "excludes"):
                 sub = rules_dict.get(key) or {}
                 if isinstance(sub, dict):
-                    for cat in ("sigma", "yara", "ioc"):
+                    for cat in ("sigma", "yara", "ioc", "suricata"):
                         rule_ids_to_check.extend(sub.get(cat) or [])
                 elif isinstance(sub, list):
                     rule_ids_to_check.extend(sub)
@@ -1022,6 +1116,8 @@ def main(argv: Sequence[str] = ()) -> int:
     except (OSError, ValueError, KeyError) as exc:
         print(f"[ERROR] atomic manifest: {exc}")
         return 1
+    seen_suricata_sids: dict[int, str] = {}
+    rustinel_bin = os.environ.get("RUSTINEL_BIN") or None
     for art in artifacts:
         if art.kind == "sigma":
             check_sigma_rule(art, rep)
@@ -1032,6 +1128,8 @@ def main(argv: Sequence[str] = ()) -> int:
             check_yara_rule(art, rep, compile_yara)
         elif art.kind == "ioc":
             check_ioc_set(art, rep, ioc_schema_validate)
+        elif art.kind == "suricata":
+            check_suricata_rule(art, rep, seen_suricata_sids, rustinel_bin)
 
     preview_by_id = check_preview(preview_artifacts, rep, ioc_schema_validate, compile_yara)
     check_release_version(rep)
@@ -1047,10 +1145,13 @@ def main(argv: Sequence[str] = ()) -> int:
         except (OSError, subprocess.CalledProcessError, yaml.YAMLError) as exc:
             rep.error("Sigma history", str(exc))
 
-    counts = {k: sum(1 for a in artifacts if a.kind == k) for k in ("sigma", "yara", "ioc")}
+    counts = {
+        k: sum(1 for a in artifacts if a.kind == k) for k in ("sigma", "yara", "ioc", "suricata")
+    }
     print(
         f"Checked {len(artifacts)} artifacts "
-        f"({counts['sigma']} sigma, {counts['yara']} yara, {counts['ioc']} ioc) "
+        f"({counts['sigma']} sigma, {counts['yara']} yara, {counts['ioc']} ioc, "
+        f"{counts['suricata']} suricata) "
         f"and {len(packs)} packs, "
         f"plus {len(preview_artifacts)} non-production artifact(s) under preview/. "
         f"Release version {lib.release_version()}."

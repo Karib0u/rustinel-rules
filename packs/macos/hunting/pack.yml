@@ -56,6 +56,7 @@ attack_coverage:
   - T1547.015
   - T1548.006
   - T1552.001
+  - T1552.005
   - T1552.007
   - T1553.001
   - T1553.004
@@ -112,3 +113,8 @@ rules:
           - b6a56e75-ad0d-4447-8368-91e8269dd78f   # TLS Server Declined Post-Quantum Key Exchange Offered by Client
           - c48516f1-c975-4a79-b0f1-764ef848eeaa   # Outbound TLS Handshake to External LLM or GenAI API Endpoint (Shadow AI Hunting)
           - b0ab40e0-91a3-4b4c-a84a-f2b735c9c174   # Repeated TLS Handshakes to Distinct Reverse-Tunnel or OAST SNIs (Hunting)
+        suricata:
+          - suricata-tls-c2-certs-and-tunnels
+          - suricata-http-c2-and-imds
+          - suricata-ssh-scanners-and-hassh
+          - suricata-dns-tunneling-and-oast

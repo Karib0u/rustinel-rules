@@ -1,0 +1,19 @@
+# @id: suricata-http-c2-and-imds
+# @title: Suricata Cleartext HTTP C2 Check-ins, Stager Downloads, and Cloud IMDS Access
+# @description: Detects cleartext HTTP/1.x requests to cloud instance metadata endpoints (169.254.169.254), script/implant User-Agents posting to external hosts, URL-decoded payload stager URIs, and common C2 HTTP check-in header patterns.
+# @author: rustinel-rules
+# @date: 2027-01-02
+# @status: experimental
+# @level: high
+# @license: Apache-2.0
+# @min_engine: 1.15.0
+# @telemetry: network_connection
+# @test_status: manual
+# @expected_false_positive_level: low
+# @attack: T1071.001, T1105, T1552.005
+# @references: https://attack.mitre.org/techniques/T1071/001/, https://attack.mitre.org/techniques/T1552/005/
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL HTTP Request to AWS/Cloud Metadata Service (IMDS)"; http.host; content:"169.254.169.254"; http.uri; content:"/latest/meta-data"; startswith; classtype:attempted-recon; metadata:mitre_technique_id T1552_005, mitre_tactic_name Credential_Access; priority:1; sid:980101; rev:1;)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL HTTP POST With Script or Implant User-Agent"; http.method; content:"POST"; bsize:4; http.user_agent; pcre:"/(?:python-requests|Go-http-client|WindowsPowerShell|curl\/)/i"; classtype:trojan-activity; metadata:mitre_technique_id T1071_001, mitre_tactic_name Command_And_Control; priority:2; sid:980102; rev:1;)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL HTTP GET Executable or Script Stager URI"; http.method; content:"GET"; bsize:3; http.uri; url_decode; pcre:"/\.(?:ps1|sh|elf|exe|dll|hta|vbs)(?:\?|$)/i"; classtype:trojan-activity; metadata:mitre_technique_id T1105, mitre_tactic_name Command_And_Control; priority:2; sid:980103; rev:1;)
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"RUSTINEL HTTP Cobalt Strike Malleable Default Pixel URI"; http.method; content:"GET"; bsize:3; urilen:10; http.uri; content:"/pixel.gif"; bsize:10; classtype:trojan-activity; metadata:mitre_technique_id T1071_001, mitre_tactic_name Command_And_Control; priority:1; sid:980104; rev:1;)

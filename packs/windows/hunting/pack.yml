@@ -228,3 +228,8 @@ rules:
           - b0ab40e0-91a3-4b4c-a84a-f2b735c9c174   # Repeated TLS Handshakes to Distinct Reverse-Tunnel or OAST SNIs (Hunting)
         ioc:
           - ioc-lolrmm-relay-domains
+        suricata:
+          - suricata-tls-c2-certs-and-tunnels
+          - suricata-http-c2-and-imds
+          - suricata-ssh-scanners-and-hassh
+          - suricata-dns-tunneling-and-oast

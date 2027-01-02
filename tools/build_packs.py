@@ -136,6 +136,7 @@ def materialize_pack(pack: dict, by_id, artifact_index, version: str) -> dict:
     copied = []
     ioc_acc = {t: [] for t in lib.IOC_TYPES}
 
+    has_suricata = False
     for artifact_id in resolved_ids:
         art = artifact_index.get(artifact_id)
         if art is None:
@@ -146,7 +147,10 @@ def materialize_pack(pack: dict, by_id, artifact_index, version: str) -> dict:
         dest = out_dir / art.kind / art.path.name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(art.path, dest)
-        if art.kind == "ioc":
+        if art.kind == "suricata":
+            has_suricata = True
+            copied.append({"id": artifact_id, "kind": "suricata", "file": art.path.name})
+        elif art.kind == "ioc":
             if art.meta.get("license") == "Apache-2.0":
                 license_dir = out_dir / "LICENSES"
                 license_dir.mkdir(exist_ok=True)
@@ -170,7 +174,9 @@ def materialize_pack(pack: dict, by_id, artifact_index, version: str) -> dict:
     manifest = {k: v for k, v in pack.items() if not k.startswith("__")}
     manifest["version"] = version
     manifest["built_at"] = datetime.now(UTC).isoformat()
-    manifest["resolved_rule_count"] = sum(1 for c in copied if c["kind"] in ("sigma", "yara"))
+    manifest["resolved_rule_count"] = sum(
+        1 for c in copied if c["kind"] in ("sigma", "yara", "suricata")
+    )
     manifest["resolved_ioc_count"] = sum(ioc_counts.values())
     (out_dir / "pack.yml").write_text(
         yaml.safe_dump(manifest, sort_keys=False, allow_unicode=True), encoding="utf-8"
@@ -210,6 +216,7 @@ def materialize_pack(pack: dict, by_id, artifact_index, version: str) -> dict:
         "engine": {
             "sigma_rules_path": f"{pack_id}/sigma",
             "yara_rules_path": f"{pack_id}/yara",
+            **({"suricata_rules_path": f"{pack_id}/suricata"} if has_suricata else {}),
             "hashes_path": f"{pack_id}/ioc/hashes.txt",
             "ips_path": f"{pack_id}/ioc/ips.txt",
             "domains_path": f"{pack_id}/ioc/domains.txt",
