@@ -13,6 +13,6 @@
 # @attack: T1071.004, T1048.003
 # @references: https://attack.mitre.org/techniques/T1071/004/, https://attack.mitre.org/techniques/T1048/003/
 
-alert dns $HOME_NET any -> any 53 (msg:"RUSTINEL DNS High-Entropy Hex Label (Possible DNS Tunneling)"; dns.query; dotprefix; pcre:"/^\.[a-f0-9]{24,}\./i"; classtype:trojan-activity; metadata:mitre_technique_id T1048_003, mitre_tactic_name Exfiltration; priority:2; sid:980301; rev:1;)
-alert dns $HOME_NET any -> any 53 (msg:"RUSTINEL DNS Query to Burp Collaborator OAST"; dns.query; dotprefix; content:".oastify.com"; nocase; endswith; classtype:trojan-activity; metadata:mitre_technique_id T1071_004, mitre_tactic_name Command_And_Control; priority:1; sid:980302; rev:1;)
-alert dns $HOME_NET any -> any 53 (msg:"RUSTINEL DNS Query to Interactsh OAST"; dns.query; dotprefix; content:".interact.sh"; nocase; endswith; classtype:trojan-activity; metadata:mitre_technique_id T1071_004, mitre_tactic_name Command_And_Control; priority:1; sid:980303; rev:1;)
+alert dns any any -> any any (msg:"RUSTINEL DNS High-Entropy Hex Label (Possible DNS Tunneling)"; dns.query; dotprefix; pcre:"/^\.[a-f0-9]{40,}\./i"; classtype:trojan-activity; metadata:mitre_technique_id T1048_003, mitre_tactic_name Exfiltration; priority:2; sid:980301; rev:1;)
+alert dns any any -> any any (msg:"RUSTINEL DNS Query to Burp Collaborator OAST"; dns.query; dotprefix; content:".oastify.com"; nocase; endswith; classtype:trojan-activity; metadata:mitre_technique_id T1071_004, mitre_tactic_name Command_And_Control; priority:1; sid:980302; rev:1;)
+alert dns any any -> any any (msg:"RUSTINEL DNS Query to Interactsh OAST"; dns.query; dotprefix; content:".interact.sh"; nocase; endswith; classtype:trojan-activity; metadata:mitre_technique_id T1071_004, mitre_tactic_name Command_And_Control; priority:1; sid:980303; rev:1;)

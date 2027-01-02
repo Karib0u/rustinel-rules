@@ -40,7 +40,11 @@ detection:
       - '/chromium-browser'
       - '/brave'
       - '/brave-browser'
+      - '/msedge'
+      - '/vivaldi-bin'
       - '/systemd-resolved'
+      - '/cloudflared'
+      - '/dnscrypt-proxy'
   condition: selection and not filter_browsers
 falsepositives:
   - Authorized local DoH forwarders (cloudflared, dnscrypt-proxy) or

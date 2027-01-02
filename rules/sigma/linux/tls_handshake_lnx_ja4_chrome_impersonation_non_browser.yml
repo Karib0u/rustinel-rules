@@ -39,8 +39,17 @@ detection:
       - '/vivaldi-bin'
       - '/electron'
       - '/code'
+      - '/cursor'
       - '/slack'
       - '/discord'
+      - '/obsidian'
+      - '/spotify'
+      - '/teams'
+      - '/teams-for-linux'
+      - '/signal-desktop'
+      - '/postman'
+      - '/figma-linux'
+      - '/chrome-headless-shell'
   condition: selection and not filter_browsers
 falsepositives:
   - Legitimate Electron/CEF desktop applications, Playwright/Puppeteer browser

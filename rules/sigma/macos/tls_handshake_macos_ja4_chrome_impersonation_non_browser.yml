@@ -34,8 +34,17 @@ detection:
       - '/Opera.app/'
       - '/Vivaldi.app/'
       - '/Visual Studio Code.app/'
+      - '/Cursor.app/'
       - '/Slack.app/'
       - '/Discord.app/'
+      - '/Microsoft Teams.app/'
+      - '/Obsidian.app/'
+      - '/Spotify.app/'
+      - '/Notion.app/'
+      - '/Figma.app/'
+      - '/Postman.app/'
+      - '/Signal.app/'
+      - '/1Password.app/'
       - '/Electron.app/'
   condition: selection and not filter_browsers
 falsepositives:
