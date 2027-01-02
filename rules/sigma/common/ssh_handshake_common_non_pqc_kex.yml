@@ -1,0 +1,49 @@
+title: SSH Handshake Without Post-Quantum Key Exchange (PQC Inventory)
+id: 548b8e4c-14b0-4ae1-8518-77d683e3bb84
+status: experimental
+description: >
+  Records SSH handshakes that did not negotiate a hybrid post-quantum key
+  exchange algorithm (such as mlkem768x25519-sha256 or
+  sntrup761x25519-sha512@openssh.com). Intended for fleet PQC readiness
+  tracking by client/server software banner and process Image. Note: NIST
+  transition tables do not name SSH explicitly; this rule reflects Rustinel's
+  SSH PQC migration policy.
+references:
+  - https://csrc.nist.gov/projects/crypto-transitions/timelines
+  - https://attack.mitre.org/techniques/T1021/004/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.t1021.004
+logsource:
+  category: ssh_handshake
+detection:
+  selection:
+    SshPostQuantum: false
+  condition: selection
+falsepositives:
+  - Older OpenSSH (< 9.0), Paramiko, libssh2, or Go x/crypto/ssh endpoints not
+    yet upgraded to hybrid ML-KEM or sntrup761 key exchange.
+level: informational
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, developer, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: high
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel netinspect SSH fixtures with
+    curve25519-sha256 positive and mlkem768x25519-sha256 negative.
+  tuning:
+    - surface: scope_by_software
+      guidance: Group alerts by SshClientSoftware, SshServerSoftware, and Image to prioritize OpenSSH upgrades.
+  negatives:
+    - reason: Hybrid ML-KEM post-quantum SSH handshake
+      fields:
+        SshKex: mlkem768x25519-sha256
+        SshPostQuantum: true
+    - reason: Hybrid sntrup761 post-quantum SSH handshake
+      fields:
+        SshKex: sntrup761x25519-sha512@openssh.com
+        SshPostQuantum: true

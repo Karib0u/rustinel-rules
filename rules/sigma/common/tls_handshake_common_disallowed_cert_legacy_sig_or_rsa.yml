@@ -1,0 +1,58 @@
+title: Disallowed Legacy TLS Server Certificate Signature or Short RSA/DSA Key (TLS 1.2 and Older)
+id: 76d713dc-7187-4a39-b029-25b3ba578bd9
+status: experimental
+description: >
+  Detects a TLS server certificate using a disallowed MD2/MD5/SHA-1 signature
+  algorithm, a DSA public key, or an RSA public key shorter than 2,048 bits.
+  Note: TLS 1.3 encrypts the server Certificate message, so certificate rules
+  observe TLS 1.2 and older handshakes only.
+references:
+  - https://csrc.nist.gov/projects/crypto-transitions/timelines
+  - https://attack.mitre.org/techniques/T1573/002/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.command-and-control
+  - attack.t1573.002
+logsource:
+  category: tls_handshake
+detection:
+  selection_weak_sig:
+    TlsCertSignatureAlgorithm:
+      - 'MD2-RSA'
+      - 'MD5-RSA'
+      - 'SHA1-RSA'
+      - 'ECDSA-SHA1'
+      - 'DSA-SHA1'
+  selection_short_rsa:
+    TlsCertKeyAlgorithm: 'RSA'
+    TlsCertKeyBits|lt: 2048
+  selection_dsa:
+    TlsCertKeyAlgorithm: 'DSA'
+  condition: selection_weak_sig or selection_short_rsa or selection_dsa
+falsepositives:
+  - Legacy internal CAs or out-of-date appliances serving SHA-1 or RSA-1024 certificates over TLS 1.2.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, web_server, developer, container_host]
+  telemetry: [tls_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel netinspect TLS 1.2 certificate
+    fixtures covering SHA-1/RSA-1024 positives and SHA-256/RSA-2048 negatives.
+  tuning:
+    - surface: filter_legacy_pki
+      guidance: Exclude legacy internal TlsCertIssuer DNs temporarily while migrating PKI.
+  negatives:
+    - reason: Compliant TLS 1.2 RSA-2048 SHA-256 certificate
+      fields:
+        TlsVersion: TLS 1.2
+        TlsCertKeyAlgorithm: RSA
+        TlsCertKeyBits: 2048
+        TlsCertSignatureAlgorithm: SHA256-RSA
+    - reason: TLS 1.3 handshake where certificate is encrypted
+      fields:
+        TlsVersion: TLS 1.3
+        TlsCipher: TLS_AES_128_GCM_SHA256

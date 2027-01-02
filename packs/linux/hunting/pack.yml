@@ -7,7 +7,7 @@ description: >
 os: linux
 level: hunting
 pack_schema_version: 2
-requires_rustinel: ">=1.13.0"
+requires_rustinel: ">=1.15.0"
 default: false
 active_response_eligible: false
 expected_false_positive_level: high
@@ -21,8 +21,10 @@ attack_coverage:
   - T1014
   - T1016
   - T1021
+  - T1021.004
   - T1027
   - T1033
+  - T1036
   - T1037.004
   - T1046
   - T1048
@@ -39,6 +41,7 @@ attack_coverage:
   - T1070.004
   - T1070.006
   - T1071
+  - T1071.001
   - T1071.004
   - T1078
   - T1082
@@ -75,6 +78,7 @@ attack_coverage:
   - T1552.007
   - T1553.004
   - T1556.003
+  - T1557
   - T1560.001
   - T1562
   - T1562.001
@@ -84,6 +88,7 @@ attack_coverage:
   - T1567
   - T1568
   - T1572
+  - T1573.002
   - T1574.006
   - T1580
   - T1610
@@ -91,6 +96,8 @@ attack_coverage:
   - T1620
 telemetry_requirements:
   - process_creation
+  - tls_handshake
+  - ssh_handshake
 test_status: mixed
 sources:
     manual:
@@ -113,5 +120,16 @@ rules:
           - 12e17557-3152-49e2-b397-4a80a88e9924   # Internal-Network Lateral-Port or Staging-Binary Fan-Out Burst (Linux Hunting)
           - 684df3b0-f3c7-4d3c-a68f-399c110f7612   # Network Port or Host Scanning Tool Execution (Linux Hunting)
           - a4653f1c-dd91-4d1c-b318-1c9733a5ab51   # Kernel Module Unload or File Timestomping on Sensitive Paths (Linux Hunting)
+          - 882f6cdb-8070-4308-8572-b237fb94ee30   # Disallowed Legacy TLS or SSL Protocol Version Negotiated
+          - 8819ee22-48b0-45b2-874e-21193d7cc5c1   # Disallowed Weak TLS Cipher Suite Negotiated
+          - 9c655970-b9f0-4e9a-81be-9e44426ad872   # Disallowed Short TLS Finite-Field Diffie-Hellman Parameters (< 2048 Bits)
+          - 76d713dc-7187-4a39-b029-25b3ba578bd9   # Disallowed Legacy TLS Server Certificate Signature or Short RSA/DSA Key (TLS 1.2 and Older)
+          - 5c4e3dce-c9f6-4f96-b84b-1008d414b98c   # TLS Sub-384-Bit Elliptic Curve Key Exchange (NIST PQC Transition Tracking)
+          - 32ca986b-1899-4241-b183-1d052a1da44a   # TLS Sub-384-Bit Elliptic Curve Server Certificate (TLS 1.2 and Older)
+          - c61acaec-a337-4300-b4ae-21919db76f7c   # TLS Handshake Without Post-Quantum Key Exchange (PQC Inventory)
+          - 44af4727-a983-4e4d-be91-b82d3022c29d   # Expired or Self-Signed TLS Server Certificate Observed (TLS 1.2 and Older)
+          - 8c7c18e9-6f36-4a50-bec5-3183d7a956ad   # Disallowed Legacy SSH Cryptographic Algorithms Negotiated
+          - 548b8e4c-14b0-4ae1-8518-77d683e3bb84   # SSH Handshake Without Post-Quantum Key Exchange (PQC Inventory)
+          - 912b31d8-92fc-4104-80b0-c29427c39eb7   # Non-Browser Linux Process Presenting Chromium TLS JA4 Fingerprint
         ioc:
           - ioc-lolrmm-relay-domains

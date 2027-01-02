@@ -1,0 +1,82 @@
+title: Disallowed Legacy SSH Cryptographic Algorithms Negotiated
+id: 8c7c18e9-6f36-4a50-bec5-3183d7a956ad
+status: experimental
+description: >
+  Detects an SSH handshake negotiating weak or legacy cryptography: SHA-1
+  Diffie-Hellman key exchange, finite-field DH shorter than 2,048 bits, DSA or
+  SHA-1 RSA host keys (ssh-dss, ssh-rsa), weak ciphers (3DES, RC4/arcfour,
+  Blowfish, CAST128, none), or MD5/SHA-1/none MACs. Safe-prime DH groups of
+  2,048 bits and larger with SHA-2 (such as diffie-hellman-group14-sha256,
+  group16-sha512, and group18-sha512) are not flagged. Note: NIST transition
+  tables do not name SSH explicitly; these mappings represent Rustinel's SSH
+  cryptographic compliance policy.
+references:
+  - https://csrc.nist.gov/projects/crypto-transitions/timelines
+  - https://datatracker.ietf.org/doc/html/rfc9142
+  - https://attack.mitre.org/techniques/T1021/004/
+author: rustinel-rules
+date: 2027-01-02
+tags:
+  - attack.lateral-movement
+  - attack.t1021.004
+logsource:
+  category: ssh_handshake
+detection:
+  selection_kex:
+    SshKex:
+      - 'diffie-hellman-group1-sha1'
+      - 'diffie-hellman-group14-sha1'
+      - 'diffie-hellman-group-exchange-sha1'
+  selection_short_dh:
+    SshDhBits|lt: 2048
+  selection_host_key:
+    SshHostKey:
+      - 'ssh-dss'
+      - 'ssh-rsa'
+  selection_cipher:
+    SshCipher:
+      - '3des-cbc'
+      - 'arcfour'
+      - 'arcfour128'
+      - 'arcfour256'
+      - 'blowfish-cbc'
+      - 'cast128-cbc'
+      - 'none'
+  selection_mac:
+    SshMac:
+      - 'hmac-md5'
+      - 'hmac-md5-96'
+      - 'hmac-sha1'
+      - 'hmac-sha1-96'
+      - 'none'
+  condition: selection_kex or selection_short_dh or selection_host_key or selection_cipher or selection_mac
+falsepositives:
+  - Legacy network switches, routers, or embedded appliances that only support
+    ssh-rsa or diffie-hellman-group14-sha1.
+level: high
+rustinel:
+  min_engine: "1.15.0"
+  roles: [server, workstation, developer, container_host]
+  telemetry: [ssh_handshake]
+  expected_false_positive_level: low
+  test_status: manual
+  test_reason: >
+    Verified via offline replay against Rustinel netinspect SSH fixtures
+    covering SHA-1/DSA/short-DH positives and modern group16-sha512/mlkem768
+    negatives.
+  tuning:
+    - surface: filter_legacy_network_gear
+      guidance: Exclude documented legacy network appliance DestinationIp addresses during firmware upgrades.
+  negatives:
+    - reason: Modern hybrid post-quantum OpenSSH handshake
+      fields:
+        SshKex: mlkem768x25519-sha256
+        SshHostKey: ssh-ed25519
+        SshCipher: chacha20-poly1305@openssh.com
+        SshPostQuantum: true
+    - reason: Acceptable safe-prime 2048-bit DH with SHA-256
+      fields:
+        SshKex: diffie-hellman-group14-sha256
+        SshDhBits: 2048
+        SshHostKey: rsa-sha2-512
+        SshCipher: aes256-gcm@openssh.com

@@ -328,6 +328,14 @@ CHANNEL_MIN_ENGINES: dict[tuple[str, str], tuple[str, str]] = {
         "the create_remote_thread channel arrived in v1.12.0",
     ),
     ("linux", "auth_log"): ("1.12.0", "the auth_log channel arrived in v1.12.0"),
+    ("", "tls_handshake"): ("1.15.0", "TLS handshake inspection arrived in v1.15.0"),
+    ("", "ssh_handshake"): ("1.15.0", "SSH handshake inspection arrived in v1.15.0"),
+    ("linux", "tls_handshake"): ("1.15.0", "Linux TLS handshake inspection arrived in v1.15.0"),
+    ("linux", "ssh_handshake"): ("1.15.0", "Linux SSH handshake inspection arrived in v1.15.0"),
+    ("windows", "tls_handshake"): ("1.15.0", "Windows TLS handshake inspection arrived in v1.15.0"),
+    ("windows", "ssh_handshake"): ("1.15.0", "Windows SSH handshake inspection arrived in v1.15.0"),
+    ("macos", "tls_handshake"): ("1.15.0", "macOS TLS handshake inspection arrived in v1.15.0"),
+    ("macos", "ssh_handshake"): ("1.15.0", "macOS SSH handshake inspection arrived in v1.15.0"),
 }
 
 # `since` describes field availability. The contract's Channel rows can date

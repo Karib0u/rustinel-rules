@@ -93,6 +93,8 @@ SUPPORTED_TELEMETRY = {
     "wmi_event",
     "service_creation",
     "task_creation",
+    "tls_handshake",
+    "ssh_handshake",
     "file_scan",
 }
 
